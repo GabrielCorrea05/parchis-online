@@ -13,6 +13,7 @@ use App\Domain\Game\Exceptions\GameRuleViolation;
 use App\Domain\Game\Services\BoardFactory;
 use App\Domain\Game\Services\DiceRoller;
 use App\Domain\Game\Services\GameEngine;
+use App\Infrastructure\Broadcasting\BroadcastPayload;
 use App\Infrastructure\Broadcasting\CaptureOccurred;
 use App\Infrastructure\Broadcasting\DiceRolled;
 use App\Infrastructure\Broadcasting\GameFinished;
@@ -128,7 +129,11 @@ final class GameService
             ]]);
 
             $snapshot = $this->snapshotOf($fresh, $host);
-            $broadcasts[] = new GameStartedForGame($fresh->code, $snapshot, $message);
+            $broadcasts[] = new GameStartedForGame(
+                $fresh->code,
+                BroadcastPayload::withoutBoard($snapshot),
+                $message,
+            );
 
             return $snapshot;
         });
@@ -338,6 +343,7 @@ final class GameService
         };
 
         $snapshot = $this->snapshotOf($game, $player);
+        $broadcastSnapshot = BroadcastPayload::withoutBoard($snapshot);
         $gameId = (int) $game->id;
 
         foreach ($domainEvents as $event) {
@@ -346,7 +352,7 @@ final class GameService
             if ($type === 'dice_rolled') {
                 $broadcasts[] = new DiceRolled(
                     $gameId,
-                    $snapshot,
+                    $broadcastSnapshot,
                     (int) ($event['playerId'] ?? 0),
                     (int) ($event['value'] ?? 0),
                     (int) ($event['consecutiveSixes'] ?? 0),
@@ -354,7 +360,7 @@ final class GameService
             } elseif ($type === 'piece_out') {
                 $broadcasts[] = new PieceMoved(
                     $gameId,
-                    $snapshot,
+                    $broadcastSnapshot,
                     (string) ($event['pieceId'] ?? ''),
                     (int) ($event['playerId'] ?? 0),
                     null,
@@ -363,7 +369,7 @@ final class GameService
             } elseif ($type === 'piece_moved') {
                 $broadcasts[] = new PieceMoved(
                     $gameId,
-                    $snapshot,
+                    $broadcastSnapshot,
                     (string) ($event['pieceId'] ?? ''),
                     (int) ($event['playerId'] ?? 0),
                     (int) ($event['from'] ?? 0),
@@ -372,24 +378,24 @@ final class GameService
             } elseif ($type === 'capture') {
                 $broadcasts[] = new CaptureOccurred(
                     $gameId,
-                    $snapshot,
+                    $broadcastSnapshot,
                     (int) ($event['playerId'] ?? 0),
                     array_values((array) ($event['captured'] ?? [])),
                 );
             } elseif ($type === 'turn_advanced') {
                 $broadcasts[] = new TurnAdvanced(
                     $gameId,
-                    $snapshot,
+                    $broadcastSnapshot,
                     (int) ($event['fromPlayerId'] ?? 0),
                     (int) ($event['playerId'] ?? 0),
                     $reason,
                 );
             } elseif ($type === 'game_finished' && is_array($result)) {
-                $broadcasts[] = new GameFinished($gameId, $snapshot, $result);
+                $broadcasts[] = new GameFinished($gameId, $broadcastSnapshot, $result);
             }
         }
 
-        $broadcasts[] = new GameStateUpdated($gameId, $snapshot, $reason);
+        $broadcasts[] = new GameStateUpdated($gameId, $broadcastSnapshot, $reason);
 
         return $snapshot;
     }

@@ -10,6 +10,7 @@ use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Services\BoardFactory;
 use App\Http\Requests\CreateRoomRequest;
 use App\Http\Requests\JoinRoomRequest;
+use App\Infrastructure\Broadcasting\BroadcastPayload;
 use App\Infrastructure\Broadcasting\GameStarted;
 use App\Infrastructure\Broadcasting\HostChanged;
 use App\Infrastructure\Broadcasting\PlayerJoined;
@@ -282,7 +283,11 @@ final class RoomController extends Controller
     private function announce(string $event, string $code, Game $game, string $message): void
     {
         try {
-            $event::dispatch($code, $this->roomView($game, null), $message);
+            $event::dispatch(
+                $code,
+                BroadcastPayload::withoutBoard($this->roomView($game, null)),
+                $message,
+            );
         } catch (\Throwable $exception) {
             report($exception);
         }

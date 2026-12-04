@@ -50,8 +50,14 @@ watch(
     },
 );
 
+/**
+ * El tablero (más de 10 KB) se omite en los eventos de Echo para respetar el
+ * límite de Reverb/Pusher; la sala conserva el que ya cargó la página.
+ */
+type RoomEventSnapshot = Omit<Room, 'board'> & { board?: Room['board'] };
+
 type RoomEventPayload = {
-    room?: Room;
+    room?: RoomEventSnapshot;
     oldCode?: string;
     newCode?: string;
     message: string;
@@ -70,7 +76,13 @@ const { leaveChannel } = useEchoPresence<RoomEventPayload>(
         notice.value = payload.message;
 
         if (payload.room) {
-            room.value = personaliseRoom(payload.room, youId.value);
+            room.value = personaliseRoom(
+                {
+                    ...payload.room,
+                    board: payload.room.board ?? room.value.board,
+                },
+                youId.value,
+            );
         }
 
         if (payload.newCode && payload.oldCode === room.value.code) {

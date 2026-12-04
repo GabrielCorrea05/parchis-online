@@ -169,6 +169,30 @@ it('persiste el snapshot, incrementa la versión, escribe eventos y emite el con
     Event::assertDispatched(GameStateUpdated::class);
 });
 
+it('emite eventos sin el tablero y por debajo del límite de 10 KB', function () {
+    Event::fake([DiceRolled::class, GameStateUpdated::class]);
+
+    $data = gfStartedGame([1]);
+
+    $this->withHeader(PlayerSession::TOKEN_HEADER, $data['tokens'][1])
+        ->postJson("/api/games/{$data['game']->code}/roll")
+        ->assertOk();
+
+    Event::assertDispatched(GameStateUpdated::class, function (GameStateUpdated $event): bool {
+        expect($event->snapshot)->not->toHaveKey('board')
+            ->and(strlen(json_encode($event->broadcastWith(), JSON_THROW_ON_ERROR)))->toBeLessThan(10000);
+
+        return true;
+    });
+
+    Event::assertDispatched(DiceRolled::class, function (DiceRolled $event): bool {
+        expect($event->snapshot)->not->toHaveKey('board')
+            ->and(strlen(json_encode($event->broadcastWith(), JSON_THROW_ON_ERROR)))->toBeLessThan(10000);
+
+        return true;
+    });
+});
+
 it('concede turno extra con el seis y pasa el turno con el tercer seis', function () {
     Event::fake([GameStateUpdated::class]);
 

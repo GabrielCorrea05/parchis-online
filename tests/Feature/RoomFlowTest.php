@@ -107,7 +107,9 @@ it('el evento al unirse no suplanta la identidad del host en la sala', function 
             ->and($event->room['hostPlayerId'])->toBe($host->id)
             ->and($event->room['currentPlayerId'])->toBeNull()
             ->and($event->room['canStart'])->toBeFalse()
-            ->and(array_column($event->room['players'], 'isYou'))->toBe([false, false]);
+            ->and(array_column($event->room['players'], 'isYou'))->toBe([false, false])
+            ->and($event->room)->not->toHaveKey('board')
+            ->and(strlen(json_encode($event->broadcastWith(), JSON_THROW_ON_ERROR)))->toBeLessThan(10000);
 
         return true;
     });
@@ -180,7 +182,12 @@ it('inicia la partida con dos jugadores y fija el tablero clásico de cuatro bra
     expect($state['currentPlayerId'])->toBe($game->host_player_id)
         ->and($state['turnOrder'][0])->toBe($game->host_player_id);
 
-    Event::assertDispatched(GameStarted::class);
+    Event::assertDispatched(GameStarted::class, function (GameStarted $event): bool {
+        expect($event->room)->not->toHaveKey('board')
+            ->and(strlen(json_encode($event->broadcastWith(), JSON_THROW_ON_ERROR)))->toBeLessThan(10000);
+
+        return true;
+    });
 });
 
 it('prioriza el token de la cabecera sobre la cookie compartida entre pestañas', function () {

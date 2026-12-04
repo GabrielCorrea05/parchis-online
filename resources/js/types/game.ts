@@ -98,6 +98,15 @@ export type GameSnapshot = {
     result: Record<string, unknown> | GameResult | null;
 };
 
+/**
+ * Snapshot dentro de un evento de Echo. El tablero es inmutable y ocupa más
+ * de 10 KB, así que los eventos lo omiten para no superar el límite de
+ * Reverb/Pusher; el cliente conserva el tablero que ya cargó la página.
+ */
+export type GameEventSnapshot = Omit<GameSnapshot, 'board'> & {
+    board?: GameBoard;
+};
+
 export type ResultWinner = {
     id: number;
     nickname: string;
@@ -148,39 +157,39 @@ export type CapturedPiece = {
 
 /** Eventos del canal `private-game.{gameId}` (nombres cortos, con punto inicial en Echo Vue). */
 export type GameStartedEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     message?: string;
 };
 export type DiceRolledEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     playerId: number;
     value: number;
     consecutiveSixes?: number;
 };
 export type PieceMovedEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     pieceId: string;
     playerId: number;
     from: number | null;
     to: number;
 };
 export type CaptureOccurredEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     playerId: number;
     captured: CapturedPiece[];
 };
 export type TurnAdvancedEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     fromPlayerId?: number;
     playerId: number;
     reason?: string;
 };
 export type GameStateUpdatedEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     reason?: string;
 };
 export type GameFinishedEventPayload = {
-    snapshot: GameSnapshot;
+    snapshot: GameEventSnapshot;
     result?: Record<string, unknown> | GameResult;
 };
 export type RematchCreatedEventPayload = {

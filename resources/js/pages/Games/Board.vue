@@ -24,7 +24,12 @@ import {
 } from '@/lib/playerSession';
 import { playerLabel } from '@/lib/playerStyle';
 import { useSound } from '@/lib/sound';
-import type { GameEventPayload, GamePiece, GameSnapshot } from '@/types';
+import type {
+    GameEventPayload,
+    GameEventSnapshot,
+    GamePiece,
+    GameSnapshot,
+} from '@/types';
 
 const props = defineProps<{
     snapshot: GameSnapshot;
@@ -240,39 +245,45 @@ function flushAnnouncement(): void {
     }, 0);
 }
 
-function applyIncoming(incoming: GameSnapshot, reason = ''): void {
+function applyIncoming(incoming: GameEventSnapshot, reason = ''): void {
     const previous = snapshot.value;
-    const isNewer = incoming.version > previous.version;
+    // Los eventos de Echo omiten el tablero (inmutable y mayor de 10 KB):
+    // conservamos el que ya cargó la página para no romper el dibujo.
+    const next: GameSnapshot = {
+        ...incoming,
+        board: incoming.board ?? previous.board,
+    };
+    const isNewer = next.version > previous.version;
 
     if (!isNewer) {
-        queueReason(incoming.version, reason);
+        queueReason(next.version, reason);
         flushAnnouncement();
         return;
     }
 
-    const lastRoll = incoming.state.dice.history.at(-1);
+    const lastRoll = next.state.dice.history.at(-1);
     if (
         lastRoll &&
         lastRoll.value !== previous.state.dice.history.at(-1)?.value
     ) {
         queueAnnouncement(
-            incoming.version,
+            next.version,
             `${playerName(lastRoll.playerId)} ha sacado un ${lastRoll.value}`,
         );
     }
-    if (incoming.currentPlayerId !== previous.currentPlayerId) {
+    if (next.currentPlayerId !== previous.currentPlayerId) {
         queueAnnouncement(
-            incoming.version,
-            `Turno de ${playerName(incoming.currentPlayerId)}`,
+            next.version,
+            `Turno de ${playerName(next.currentPlayerId)}`,
         );
     }
-    queueReason(incoming.version, reason);
+    queueReason(next.version, reason);
 
-    for (const player of incoming.players) {
+    for (const player of next.players) {
         const before = previous.players.find((item) => item.id === player.id);
         if (before && before.isConnected !== player.isConnected) {
             queueAnnouncement(
-                incoming.version,
+                next.version,
                 player.isConnected
                     ? `${player.nickname} se ha conectado`
                     : `${player.nickname} se ha desconectado`,
@@ -280,24 +291,24 @@ function applyIncoming(incoming: GameSnapshot, reason = ''): void {
         }
     }
 
-    if (incoming.status === 'finished' && previous.status !== 'finished') {
-        const winner = incoming.players.find(
-            (player) => player.id === incoming.state.winnerPlayerId,
+    if (next.status === 'finished' && previous.status !== 'finished') {
+        const winner = next.players.find(
+            (player) => player.id === next.state.winnerPlayerId,
         );
         queueAnnouncement(
-            incoming.version,
+            next.version,
             winner
                 ? `Partida terminada. Gana ${winner.nickname}`
                 : 'Partida terminada',
         );
     }
 
-    snapshot.value = personalise(incoming);
+    snapshot.value = personalise(next);
 
-    if (incoming.status === 'finished' && !winning.value) {
+    if (next.status === 'finished' && !winning.value) {
         winning.value = true;
         playWin();
-        window.setTimeout(() => router.visit(`/games/${incoming.code}`), 1000);
+        window.setTimeout(() => router.visit(`/games/${next.code}`), 1000);
     }
 
     flushAnnouncement();
@@ -386,11 +397,15 @@ async function focusNextAction(): Promise<void> {
     }
 }
 
-async function refresh(): Promise<void> {
+async function refresh(silent = false): Promise<void> {
     try {
         const incoming = await getSnapshot(props.snapshot.code);
         applyIncoming(incoming);
     } catch (caught) {
+        if (silent) {
+            return;
+        }
+
         error.value =
             caught instanceof Error
                 ? caught.message
@@ -501,22 +516,41 @@ watch(connection, (value, previous) => {
     }
 });
 
-watch(
-    () => `${snapshot.value.status}:${snapshot.value.version}`,
-    () => {
-        if (snapshot.value.status === 'finished') {
-            return;
-        }
+/**
+ * Respaldo reactivo: si un evento de Echo se pierde (proxy, móvil en segundo
+ * plano o WebSocket caído sin reconectar), el snapshot se vuelve a pedir cada
+ * pocos segundos. Nunca recarga la página; solo aplica versiones más nuevas.
+ */
+let snapshotPoll = 0;
 
-        void refresh();
-    },
-    { flush: 'post' },
-);
+function pollSnapshot(): void {
+    if (
+        document.visibilityState !== 'visible' ||
+        busy.value ||
+        snapshot.value.status === 'finished'
+    ) {
+        return;
+    }
 
-onMounted(() => window.addEventListener('keydown', onGlobalKeydown));
+    void refresh(true);
+}
+
+function onVisibilityChange(): void {
+    if (document.visibilityState === 'visible') {
+        void refresh(true);
+    }
+}
+
+onMounted(() => {
+    window.addEventListener('keydown', onGlobalKeydown);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    snapshotPoll = window.setInterval(pollSnapshot, 5000);
+});
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onGlobalKeydown);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.clearInterval(snapshotPoll);
     window.clearTimeout(flushTimer);
     window.clearTimeout(rollTimer);
     announcementParts = [];

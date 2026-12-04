@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import BoardFrame from '@/components/BoardFrame.vue';
 import CellShape from '@/components/CellShape.vue';
 import PieceShape from '@/components/PieceShape.vue';
 import { armWedge, rosettePoints } from '@/lib/boardDecor';
+import { boardFrame } from '@/lib/boardGeometry';
 import { boardPlayerColor } from '@/lib/playerStyle';
 import type { GameBoard, GameBoardHome, GamePiece, Point } from '@/types';
 
@@ -29,6 +31,7 @@ const emit = defineEmits<{
 
 const svgRef = ref<SVGSVGElement | null>(null);
 const cellSize = computed(() => Math.max(20, props.board.cellSize ?? 32));
+const frame = computed(() => boardFrame(props.board.viewBox, cellSize.value));
 const pieceRadius = computed(() => cellSize.value * 0.36);
 const safeCells = computed(() => new Set<number>(props.board.safeCells ?? []));
 const ringCells = computed(() => props.board.arms * props.board.cellsPerArm);
@@ -206,7 +209,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
     <svg
         ref="svgRef"
-        :viewBox="board.viewBox"
+        :viewBox="frame.viewBox"
         class="board-svg"
         role="group"
         :aria-label="`Tablero de parchís con ${board.arms} brazos. Usa Tab o las flechas para recorrer las fichas movibles y Intro o Espacio para moverlas.`"
@@ -233,68 +236,9 @@ function onKeydown(event: KeyboardEvent): void {
             </pattern>
         </defs>
 
-        <!-- Marco de madera y fieltro: un solo tablero físico, sin imágenes. -->
-        <g aria-hidden="true" pointer-events="none">
-            <rect
-                x="2"
-                y="2"
-                width="796"
-                height="796"
-                rx="34"
-                fill="var(--board-frame-dark)"
-            />
-            <rect
-                x="9"
-                y="9"
-                width="782"
-                height="782"
-                rx="29"
-                fill="var(--board-frame-light)"
-            />
-            <rect
-                x="18"
-                y="18"
-                width="764"
-                height="764"
-                rx="24"
-                fill="var(--board-bg)"
-            />
-            <rect
-                x="30"
-                y="30"
-                width="740"
-                height="740"
-                rx="18"
-                fill="var(--board-felt)"
-                stroke="var(--board-frame-dark)"
-                stroke-width="2"
-            />
-            <rect
-                x="37"
-                y="37"
-                width="726"
-                height="726"
-                rx="14"
-                fill="none"
-                stroke="var(--board-center)"
-                stroke-width="1.5"
-                opacity="0.7"
-            />
-            <circle
-                v-for="corner in [
-                    [68, 68],
-                    [732, 68],
-                    [68, 732],
-                    [732, 732],
-                ]"
-                :key="`corner-${corner[0]}-${corner[1]}`"
-                :cx="corner[0]"
-                :cy="corner[1]"
-                r="7"
-                fill="var(--board-center)"
-                opacity="0.8"
-            />
-        </g>
+        <!-- Marco de madera y fieltro alrededor de la rejilla: ningún borde
+             de casilla queda por fuera del tablero. -->
+        <BoardFrame :view-box="board.viewBox" :cell-size="cellSize" />
 
         <!-- Cuñas de color impresas en cada brazo. -->
         <g aria-hidden="true" pointer-events="none">

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BoardFrame from '@/components/BoardFrame.vue';
 import CellShape from '@/components/CellShape.vue';
 import PieceShape from '@/components/PieceShape.vue';
 import { armWedge, rosettePoints } from '@/lib/boardDecor';
+import { boardFrame } from '@/lib/boardGeometry';
 import { boardPlayerColor } from '@/lib/playerStyle';
 import type { BoardConfig } from '@/types';
 
@@ -19,13 +21,14 @@ const wedges = computed(() =>
 const rosette = computed(() => rosettePoints(props.board.center, 58));
 
 const cellSize = computed(() => Math.max(12, props.board.cellSize));
+const frame = computed(() => boardFrame(props.board.viewBox, cellSize.value));
 const pieceRadius = computed(() => cellSize.value * 0.4);
 const safeCells = computed(() => new Set<number>(props.board.safeCells ?? []));
 </script>
 
 <template>
     <svg
-        :viewBox="board.viewBox"
+        :viewBox="frame.viewBox"
         class="mx-auto block h-auto w-full max-w-[420px]"
         role="img"
         :aria-label="`Previsualización del tablero con ${board.arms} brazos`"
@@ -50,41 +53,9 @@ const safeCells = computed(() => new Set<number>(props.board.safeCells ?? []));
             </pattern>
         </defs>
 
+        <BoardFrame :view-box="board.viewBox" :cell-size="cellSize" />
+
         <g aria-hidden="true" pointer-events="none">
-            <rect
-                x="2"
-                y="2"
-                width="796"
-                height="796"
-                rx="34"
-                fill="var(--board-frame-dark)"
-            />
-            <rect
-                x="9"
-                y="9"
-                width="782"
-                height="782"
-                rx="29"
-                fill="var(--board-frame-light)"
-            />
-            <rect
-                x="18"
-                y="18"
-                width="764"
-                height="764"
-                rx="24"
-                fill="var(--board-bg)"
-            />
-            <rect
-                x="30"
-                y="30"
-                width="740"
-                height="740"
-                rx="18"
-                fill="var(--board-felt)"
-                stroke="var(--board-frame-dark)"
-                stroke-width="2"
-            />
             <polygon
                 v-for="wedge in wedges"
                 :key="`wedge-${wedge.arm.index}`"

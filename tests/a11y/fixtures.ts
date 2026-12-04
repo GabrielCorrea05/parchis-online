@@ -182,14 +182,14 @@ export const room: Record<string, unknown> = {
 };
 
 const pieces = {
-    p1: { id: 'p1', playerId: 1, seat: 0, slot: 1, progress: null },
-    p2: { id: 'p2', playerId: 1, seat: 0, slot: 2, progress: 0 },
-    p3: { id: 'p3', playerId: 1, seat: 0, slot: 3, progress: 14 },
-    p4: { id: 'p4', playerId: 1, seat: 0, slot: 4, progress: 75 },
-    p5: { id: 'p5', playerId: 2, seat: 1, slot: 1, progress: null },
-    p6: { id: 'p6', playerId: 2, seat: 1, slot: 2, progress: null },
-    p7: { id: 'p7', playerId: 2, seat: 1, slot: 3, progress: null },
-    p8: { id: 'p8', playerId: 2, seat: 1, slot: 4, progress: null },
+    p1: { id: 'p1', playerId: 1, seat: 0, slot: 0, progress: null },
+    p2: { id: 'p2', playerId: 1, seat: 0, slot: 1, progress: 0 },
+    p3: { id: 'p3', playerId: 1, seat: 0, slot: 2, progress: 14 },
+    p4: { id: 'p4', playerId: 1, seat: 0, slot: 3, progress: 75 },
+    p5: { id: 'p5', playerId: 2, seat: 1, slot: 0, progress: null },
+    p6: { id: 'p6', playerId: 2, seat: 1, slot: 1, progress: null },
+    p7: { id: 'p7', playerId: 2, seat: 1, slot: 2, progress: null },
+    p8: { id: 'p8', playerId: 2, seat: 1, slot: 3, progress: null },
 };
 
 export const snapshot: Record<string, unknown> = {

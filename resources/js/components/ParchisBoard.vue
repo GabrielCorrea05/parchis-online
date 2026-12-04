@@ -93,9 +93,16 @@ function homePoint(piece: GamePiece): { x: number; y: number } | null {
     return home?.cells[column] ?? null;
 }
 
+/**
+ * El motor numera las fichas de 0 a 3. El índice de hueco/plaza es ese mismo
+ * valor; para mostrarlo al jugador se suma 1.
+ */
+function slotIndex(piece: GamePiece): number {
+    return Math.max(0, Math.min(3, Math.trunc(piece.slot)));
+}
+
 function goalPoint(piece: GamePiece): { x: number; y: number } | null {
-    const slot = piece.slot - 1;
-    return props.board.homes[piece.seat]?.goals[slot] ?? null;
+    return props.board.homes[piece.seat]?.goals[slotIndex(piece)] ?? null;
 }
 
 /** Triángulo de meta apuntando al centro, derivado del ángulo del brazo. */
@@ -127,8 +134,7 @@ function goalTriangle(home: GameBoardHome, goal: Point): string {
 }
 
 function basePoint(piece: GamePiece): { x: number; y: number } | null {
-    const slot = Math.max(0, Math.min(3, piece.slot - 1));
-    return props.board.bases[piece.seat]?.slots[slot] ?? null;
+    return props.board.bases[piece.seat]?.slots[slotIndex(piece)] ?? null;
 }
 
 function piecePoint(piece: GamePiece): { x: number; y: number } | null {
@@ -332,14 +338,19 @@ function onKeydown(event: KeyboardEvent): void {
             :label="cell.label"
         />
 
-        <g v-for="piece in pieces" :key="piece.id">
+        <g
+            v-for="piece in pieces"
+            :key="piece.id"
+            :data-piece-id="piece.id"
+            :data-piece-slot="slotIndex(piece) + 1"
+        >
             <PieceShape
                 v-if="piecePoint(piece)"
                 :cx="piecePoint(piece)!.x + offsetFor(piece).x"
                 :cy="piecePoint(piece)!.y + offsetFor(piece).y"
                 :r="pieceRadius"
                 :color="playerById.get(piece.playerId)?.color ?? 'red'"
-                :number="piece.slot"
+                :number="slotIndex(piece) + 1"
                 :legal="legalMoves.includes(piece.id)"
                 :label="pieceLabel ? pieceLabel(piece) : undefined"
                 @select="emit('move', piece.id)"

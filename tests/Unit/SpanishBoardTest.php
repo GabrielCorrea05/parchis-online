@@ -23,6 +23,25 @@ it('dibuja el parchís español clásico con 68 casillas, 12 seguras y salidas 5
         ->toBe([5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68]);
 });
 
+it('da cuatro huecos iniciales distintos a cada casa', function () {
+    $board = BoardFactory::forArms(4, [
+        0 => 'yellow',
+        1 => 'blue',
+        2 => 'red',
+        3 => 'green',
+    ]);
+
+    foreach ($board['bases'] as $base) {
+        $points = array_map(
+            fn (array $slot): string => $slot['x'].','.$slot['y'],
+            $base['slots'],
+        );
+
+        expect($base['slots'])->toHaveCount(4)
+            ->and(array_unique($points))->toHaveCount(4);
+    }
+});
+
 it('comprueba la vuelta completa, la entrada al pasillo y la tirada exacta a meta', function () {
     $board = BoardFactory::forArms(4, [0 => 'red']);
     $validator = new MovementValidator([

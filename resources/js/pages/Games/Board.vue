@@ -136,9 +136,14 @@ const boardSummary = computed(
 const playerName = (id: number | null | undefined): string =>
     snapshot.value.players.find((player) => player.id === id)?.nickname ?? '—';
 
+/** El motor numera las fichas de 0 a 3; en pantalla se muestran como 1 a 4. */
+function pieceNumber(piece: GamePiece): number {
+    return Math.max(0, Math.min(3, Math.trunc(piece.slot))) + 1;
+}
+
 function pieceLocation(piece: GamePiece): string {
     if (piece.progress === null) {
-        return `en casa, hueco ${piece.slot}`;
+        return `en casa, hueco ${pieceNumber(piece)}`;
     }
     if (piece.progress >= goalProgress.value) {
         return 'en la meta';
@@ -160,7 +165,7 @@ function pieceAccessibleLabel(piece: GamePiece): string {
         canMove.value && legalMoves.value.includes(piece.id)
             ? 'se puede mover'
             : 'no se puede mover';
-    return `Ficha ${piece.slot} de ${owner}, ${pieceLocation(piece)}, ${movable}`;
+    return `Ficha ${pieceNumber(piece)} de ${owner}, ${pieceLocation(piece)}, ${movable}`;
 }
 
 const reasonText: Record<string, string> = {
@@ -346,7 +351,7 @@ useEcho<GameEventPayload>(
             ).find((item) => item.id === payload.pieceId);
             queueAnnouncement(
                 versionNumber,
-                `${playerName(payload.playerId)} ha movido la ficha ${piece?.slot ?? payload.pieceId}`,
+                `${playerName(payload.playerId)} ha movido la ficha ${piece ? pieceNumber(piece) : payload.pieceId}`,
             );
             addLog(`${playerName(payload.playerId)} ha movido una ficha`);
         }
@@ -574,7 +579,9 @@ onBeforeUnmount(() => {
                                     :key="piece.id"
                                     class="border-b border-[var(--c-line)] last:border-0"
                                 >
-                                    <td class="py-2 pr-3">{{ piece.slot }}</td>
+                                    <td class="py-2 pr-3">
+                                        {{ pieceNumber(piece) }}
+                                    </td>
                                     <td class="py-2 pr-3">
                                         {{
                                             snapshot.players.find(
@@ -770,7 +777,7 @@ onBeforeUnmount(() => {
                                 "
                                 :size="20"
                             />
-                            Ficha {{ piece.slot }}
+                            Ficha {{ pieceNumber(piece) }}
                             <span class="hint">
                                 {{
                                     piece.progress === null

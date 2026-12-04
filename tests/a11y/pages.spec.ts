@@ -141,6 +141,54 @@ describe('comprobaciones específicas de accesibilidad', () => {
         ).toBe(true);
     });
 
+    it('coloca las cuatro fichas de cada jugador en huecos distintos', () => {
+        const state = snapshot.state as {
+            pieces: Record<string, Record<string, unknown>>;
+        };
+        const pieces = Object.fromEntries(
+            Object.entries(state.pieces).map(([id, piece]) => [
+                id,
+                { ...piece, progress: null },
+            ]),
+        );
+        const homeSnapshot = {
+            ...snapshot,
+            legalMoves: [],
+            pendingRoll: null,
+            state: { ...state, pieces, legalMoves: [], pendingRoll: null },
+        };
+
+        const wrapper = render(Board, { snapshot: homeSnapshot });
+        const nodes = wrapper.findAll('[data-piece-id]');
+
+        expect(nodes).toHaveLength(8);
+
+        const positions = nodes.map((node) => {
+            const circle = node.find('circle');
+            return `${circle.attributes('cx')},${circle.attributes('cy')}`;
+        });
+
+        expect(new Set(positions).size).toBe(8);
+    });
+
+    it('numera las fichas de 1 a 4 aunque el motor use 0..3', () => {
+        const wrapper = render(Board, { snapshot });
+
+        expect(
+            wrapper.find('[data-piece-id="p1"]').attributes('data-piece-slot'),
+        ).toBe('1');
+        expect(
+            wrapper.find('[data-piece-id="p2"]').attributes('data-piece-slot'),
+        ).toBe('2');
+        expect(
+            wrapper.find('[data-piece-id="p3"]').attributes('data-piece-slot'),
+        ).toBe('3');
+        expect(
+            wrapper.find('[data-piece-id="p4"]').attributes('data-piece-slot'),
+        ).toBe('4');
+        expect(wrapper.find('[data-piece-id="p2"]').text()).toContain('2');
+    });
+
     it('el tablero ofrece una tabla de texto', () => {
         const wrapper = render(Board, { snapshot });
         const table = wrapper.find('table');

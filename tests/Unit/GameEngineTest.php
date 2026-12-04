@@ -29,6 +29,36 @@ function putPiece(array &$state, int $playerId, int $slot, ?int $progress): stri
     return $id;
 }
 
+it('crea cuatro fichas independientes por jugador en su casa', function () {
+    $state = twoPlayerState(boardFor(4));
+
+    expect($state['pieces'])->toHaveCount(8);
+
+    foreach ([1, 2] as $playerId) {
+        $ids = [];
+        $slots = [];
+
+        for ($slot = 0; $slot < 4; $slot++) {
+            $id = GameEngine::pieceId($playerId, $slot);
+
+            expect($state['pieces'])->toHaveKey($id);
+
+            $piece = $state['pieces'][$id];
+
+            expect($piece['id'])->toBe($id)
+                ->and($piece['playerId'])->toBe($playerId)
+                ->and($piece['slot'])->toBe($slot)
+                ->and($piece['progress'])->toBeNull();
+
+            $ids[] = $piece['id'];
+            $slots[] = $piece['slot'];
+        }
+
+        expect(array_unique($ids))->toHaveCount(4)
+            ->and(array_unique($slots))->toHaveCount(4);
+    }
+});
+
 it('saca una ficha de casa solo con un 5', function () {
     $board = boardFor(4);
     $state = twoPlayerState($board);

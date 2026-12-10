@@ -10,7 +10,7 @@ use App\Application\Game\Exceptions\GameActionRejected;
 final class GameBoard
 {
     /**
-     * @return array{arms: int, cellsPerArm: int, homeLength: int, safeCells?: list<int>, startIndices?: list<int>}
+     * @return array{arms: int, cellsPerArm: int, homeLength: int, safeCells?: list<int>, startIndices?: list<int>, entryOffset?: int}
      */
     public static function forEngine(mixed $board): array
     {
@@ -46,6 +46,10 @@ final class GameBoard
 
         if ($startIndices !== null) {
             $shape['startIndices'] = array_values(array_map('intval', $startIndices));
+        }
+
+        if (isset($board['entryOffset']) && is_numeric($board['entryOffset'])) {
+            $shape['entryOffset'] = (int) $board['entryOffset'];
         }
 
         return $shape;

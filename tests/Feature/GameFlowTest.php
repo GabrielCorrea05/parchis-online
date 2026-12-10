@@ -169,6 +169,26 @@ it('persiste el snapshot, incrementa la versión, escribe eventos y emite el con
     Event::assertDispatched(GameStateUpdated::class);
 });
 
+it('entra al pasillo final al pisar la casilla de entrada', function () {
+    $data = gfStartedGame([3]);
+    gfSetProgress($data['game'], '1-0', 62);
+
+    $rolled = $this->withHeader(PlayerSession::TOKEN_HEADER, $data['tokens'][1])
+        ->postJson("/api/games/{$data['game']->code}/roll")
+        ->assertOk()
+        ->assertJsonPath('pendingRoll', 3)
+        ->json();
+
+    expect($rolled['legalMoves'])->toContain('1-0');
+
+    $moved = $this->withHeader(PlayerSession::TOKEN_HEADER, $data['tokens'][1])
+        ->postJson("/api/games/{$data['game']->code}/moves", ['pieceId' => '1-0'])
+        ->assertOk()
+        ->json();
+
+    expect($moved['state']['pieces']['1-0']['progress'])->toBe(69);
+});
+
 it('emite eventos sin el tablero y por debajo del límite de 10 KB', function () {
     Event::fake([DiceRolled::class, GameStateUpdated::class]);
 

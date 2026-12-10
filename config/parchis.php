@@ -53,6 +53,8 @@ return [
             'cell_size' => 42,
             'all_arms_safe' => true,
             'safe_offsets' => [0, 7, 12],
+            // Offset de la casilla de entrada al pasillo dentro del brazo anterior.
+            'entry_offset' => 12,
             // El índice interno 0 es la casilla clásica 5; así s_a = a*17.
             'label_offset' => 4,
         ],

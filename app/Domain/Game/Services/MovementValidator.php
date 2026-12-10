@@ -11,20 +11,30 @@ final class MovementValidator
 {
     private readonly int $ringCells;
 
+    /** Último progress que sigue en el anillo; el siguiente ya es columna. */
+    private readonly int $entryProgress;
+
     private readonly int $goal;
 
     /**
-     * @param  array{arms: int, cellsPerArm: int, homeLength: int, safeCells?: list<int>, startIndices?: list<int>}  $board
+     * @param  array{arms: int, cellsPerArm: int, homeLength: int, safeCells?: list<int>, startIndices?: list<int>, entryOffset?: int}  $board
      */
     public function __construct(private readonly array $board)
     {
         $this->ringCells = (int) $board['arms'] * (int) $board['cellsPerArm'];
+        $entryOffset = (int) ($board['entryOffset'] ?? 12);
+        $this->entryProgress = $this->ringCells - ((int) $board['cellsPerArm'] - $entryOffset);
         $this->goal = $this->ringCells + (int) $board['homeLength'];
     }
 
     public function goal(): int
     {
         return $this->goal;
+    }
+
+    public function entryProgress(): int
+    {
+        return $this->entryProgress;
     }
 
     public function ringCells(): int
@@ -61,13 +71,45 @@ final class MovementValidator
                 continue;
             }
 
+            $destination = $this->destination((int) $progress, $roll);
+
             // No se puede pasar de largo: la meta exige tirada exacta.
-            if ($progress + $roll <= $this->goal) {
+            if ($destination <= $this->goal) {
                 $legal[] = $piece['id'];
             }
         }
 
         return $legal;
+    }
+
+    /**
+     * Calcula el progress de destino aplicando la entrada al pasillo.
+     *
+     * El anillo llega hasta entryProgress (la casilla de entrada al pasillo
+     * propio). El siguiente paso salta la zona muerta del anillo (las 4 casillas
+     * entre la entrada y la salida propia) y entra directamente en la columna.
+     */
+    public function destination(int $progress, int $roll): int
+    {
+        $destination = $progress + $roll;
+
+        // Si ya estaba en columna/meta, no hay transición de entrada.
+        if ($progress >= $this->ringCells) {
+            return $destination;
+        }
+
+        // Zona muerta heredada de estados antiguos (64..67): se interpreta como
+        // pasos ya dados dentro del pasillo, de modo que la ficha nunca vuelve
+        // al anillo exterior.
+        if ($progress > $this->entryProgress) {
+            return $this->ringCells + ($progress - $this->entryProgress - 1) + $roll;
+        }
+
+        if ($destination > $this->entryProgress) {
+            $destination += $this->ringCells - 1 - $this->entryProgress;
+        }
+
+        return $destination;
     }
 
     /**
@@ -93,7 +135,7 @@ final class MovementValidator
      */
     public function ringCellFor(int $seat, int $progress): ?int
     {
-        if ($progress < 0 || $progress >= $this->ringCells) {
+        if ($progress < 0 || $progress > $this->entryProgress) {
             return null;
         }
 

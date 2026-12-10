@@ -220,7 +220,7 @@ final class GameEngine
         $events = [];
         $piece = $state['pieces'][$pieceId];
         $from = $piece['progress'];
-        $to = $from === null ? 0 : (int) $from + $roll;
+        $to = $from === null ? 0 : $this->movement->destination((int) $from, $roll);
 
         $state['pieces'][$pieceId]['progress'] = $to;
 

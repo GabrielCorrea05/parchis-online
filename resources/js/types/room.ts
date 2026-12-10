@@ -51,6 +51,8 @@ export type BoardConfig = {
     safeCells: number[];
     /** Índice interno de la salida de cada brazo (0, 17, 34, 51). */
     startIndices?: number[];
+    /** Offset de la casilla de entrada al pasillo dentro del brazo anterior. */
+    entryOffset?: number;
 };
 
 export type Room = {

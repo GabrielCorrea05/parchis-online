@@ -105,6 +105,7 @@ final class BoardFactory
         $totalCells = $arms * $cellsPerArm;
         $homeLength = (int) $board['home_length'];
         $labelOffset = (int) $board['label_offset'];
+        $entryOffset = (int) ($board['entry_offset'] ?? 12);
         $step = (float) config('parchis.view_box') / self::GRID;
         $center = config('parchis.center');
         $palette = config('parchis.colors');
@@ -232,6 +233,7 @@ final class BoardFactory
             'occupiedArms' => $occupiedArms,
             'safeCells' => $safeCells,
             'startIndices' => array_map('intval', array_column($armsDetail, 'salidaIndex')),
+            'entryOffset' => $entryOffset,
         ];
     }
 

@@ -50,10 +50,15 @@ it('comprueba la vuelta completa, la entrada al pasillo y la tirada exacta a met
         'homeLength' => $board['homeLength'],
     ]);
 
+    // La vuelta completa llega hasta la entrada (progress 63 = label 68).
+    // Los progress 64..67 son la zona muerta entre entrada y salida propia:
+    // la ficha no vuelve a recorrerlos, entra al pasillo.
     expect($validator->ringCells())->toBe(68)
         ->and($validator->goal())->toBe(75)
         ->and($validator->ringCellFor(0, 0))->toBe(0)
-        ->and($validator->ringCellFor(0, 67))->toBe(67)
+        ->and($validator->ringCellFor(0, 63))->toBe(63)
+        ->and($validator->ringCellFor(0, 64))->toBeNull()
+        ->and($validator->ringCellFor(0, 67))->toBeNull()
         ->and($validator->ringCellFor(0, 68))->toBeNull();
 
     $pieces = [

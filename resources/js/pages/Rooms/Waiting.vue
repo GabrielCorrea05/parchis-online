@@ -106,6 +106,9 @@ const isHost = computed(
 );
 const isStarted = computed(() => room.value.status === 'in_progress');
 const connected = computed(() => connection.value === 'connected');
+const freeSeats = computed(() =>
+    Math.max(0, room.value.maxPlayers - room.value.playerCount),
+);
 
 /**
  * La navigación no depende solo del WebSocket: si Pusher no está disponible,
@@ -254,6 +257,16 @@ const copyCode = async () => {
                         :host-id="room.hostPlayerId"
                     />
 
+                    <p v-if="!isStarted && freeSeats > 0" class="hint mt-3">
+                        {{ freeSeats }}
+                        {{
+                            freeSeats === 1
+                                ? 'asiento libre se completará'
+                                : 'asientos libres se completarán'
+                        }}
+                        con bots al empezar.
+                    </p>
+
                     <div
                         v-if="!isStarted"
                         class="mt-5 border-t border-[var(--c-line)] pt-4"
@@ -275,7 +288,7 @@ const copyCode = async () => {
                                     ? 'Iniciando…'
                                     : room.canStart
                                       ? 'Empezar partida'
-                                      : 'Faltan jugadores para empezar'
+                                      : 'No se puede iniciar ahora'
                             }}
                         </button>
                         <p

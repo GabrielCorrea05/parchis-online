@@ -40,14 +40,17 @@ defineProps<{
                 </p>
             </div>
             <span class="flex items-center gap-2">
-                <span
-                    class="status-dot"
-                    :class="player.isConnected ? 'status-dot--online' : ''"
-                    aria-hidden="true"
-                />
-                <span class="sr-only">{{
-                    player.isConnected ? 'Conectado' : 'Desconectado'
-                }}</span>
+                <span v-if="player.isBot" class="chip text-[10px]">Bot</span>
+                <template v-else>
+                    <span
+                        class="status-dot"
+                        :class="player.isConnected ? 'status-dot--online' : ''"
+                        aria-hidden="true"
+                    />
+                    <span class="sr-only">{{
+                        player.isConnected ? 'Conectado' : 'Desconectado'
+                    }}</span>
+                </template>
             </span>
         </li>
     </ul>

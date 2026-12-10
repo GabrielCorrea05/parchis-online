@@ -20,6 +20,7 @@ final class GetGameSnapshot
             'isHost' => $game->host_player_id === $player->id,
             'isYou' => $current?->id === $player->id,
             'isConnected' => $player->is_connected,
+            'isBot' => (bool) $player->is_bot,
         ])->all());
 
         $state = $game->state ?? [];

@@ -11,6 +11,8 @@ export type RoomPlayer = {
     isHost: boolean;
     isConnected: boolean;
     isYou: boolean;
+    /** Los bots rellenan los asientos libres y juegan solos. */
+    isBot?: boolean;
 };
 
 export type BoardCell = {

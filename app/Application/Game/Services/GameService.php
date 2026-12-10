@@ -27,6 +27,7 @@ use App\Models\GameResult;
 use App\Models\Player;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Orquesta las acciones autoritativas: bloqueo, transacción, motor, snapshot,
@@ -80,6 +81,10 @@ final class GameService
                 throw new ForbiddenPlayerException('Solo el host puede iniciar la partida.');
             }
 
+            // Los asientos libres se completan con bots: 1 humano + 3 bots,
+            // 2 + 2, 3 + 1 o 4 + 0 sin cambiar el tablero ni las reglas.
+            $this->fillWithBots($fresh);
+
             $members = $fresh->players()->orderBy('id')->get();
             $count = $members->count();
 
@@ -102,6 +107,7 @@ final class GameService
                     'color' => (string) $member->color,
                     'seat' => (int) $member->seat,
                     'isConnected' => (bool) $member->is_connected,
+                    'isBot' => (bool) $member->is_bot,
                 ];
             }
 
@@ -222,13 +228,15 @@ final class GameService
                 'version' => 0,
             ]);
 
-            foreach ($fresh->players()->orderBy('seat')->get() as $oldPlayer) {
+            // Los bots no se clonan: se vuelven a crear al iniciar la revancha.
+            foreach ($fresh->players()->where('is_bot', false)->orderBy('seat')->get() as $oldPlayer) {
                 $newGame->players()->create([
                     'nickname' => $oldPlayer->nickname,
                     'color' => $oldPlayer->color,
                     'token_hash' => $oldPlayer->token_hash,
                     'is_host' => $oldPlayer->id === $fresh->host_player_id,
                     'is_connected' => true,
+                    'is_bot' => false,
                     'seat' => $oldPlayer->seat,
                 ]);
             }
@@ -429,6 +437,53 @@ final class GameService
         $game->unsetRelation('players');
 
         return $this->snapshots->handle($game->load('players'), $current)->toArray();
+    }
+
+    /**
+     * Rellena los colores/asientos libres con bots hasta el máximo de la sala.
+     * Los bots son jugadores normales para el motor: mismas reglas, mismos
+     * turnos y mismas capturas; solo se distinguen por `is_bot`.
+     */
+    private function fillWithBots(Game $game): void
+    {
+        $maxPlayers = (int) config('parchis.max_players');
+        $members = $game->players()->orderBy('id')->get();
+
+        if ($members->count() >= $maxPlayers) {
+            return;
+        }
+
+        $usedColors = [];
+
+        foreach ($members as $member) {
+            $usedColors[] = (string) $member->color;
+        }
+
+        $nextSeat = (int) ($members->max('seat') ?? -1) + 1;
+        $number = 1;
+
+        foreach (BoardFactory::colorOrder(4) as $color) {
+            if ($game->players()->count() >= $maxPlayers) {
+                break;
+            }
+
+            if (in_array($color, $usedColors, true)) {
+                continue;
+            }
+
+            $game->players()->create([
+                'nickname' => "Bot {$number}",
+                'color' => $color,
+                'token_hash' => hash('sha256', Str::random(64)),
+                'is_host' => false,
+                'is_connected' => true,
+                'is_bot' => true,
+                'seat' => $nextSeat++,
+            ]);
+
+            $usedColors[] = $color;
+            $number++;
+        }
     }
 
     /**

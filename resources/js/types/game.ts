@@ -52,6 +52,7 @@ export type GameStatePlayer = {
     color: string;
     seat: number;
     isConnected?: boolean;
+    isBot?: boolean;
 };
 
 export type DiceHistoryEntry = {

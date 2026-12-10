@@ -150,6 +150,7 @@ const joinRoom = () =>
                 <span class="chip">Hasta {{ maxPlayers }} jugadores</span>
                 <span class="chip">Sin registro</span>
                 <span class="chip">Turnos en tiempo real</span>
+                <span class="chip">Bots completan los asientos</span>
             </footer>
         </section>
     </AppShell>

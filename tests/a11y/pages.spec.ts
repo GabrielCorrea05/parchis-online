@@ -259,7 +259,7 @@ describe('sala de espera en vivo', () => {
         expect(guestRoom.players.find((p) => p.id === 2)?.isYou).toBe(true);
     });
 
-    it('el botón del host sigue visible y se deshabilita con un jugador', () => {
+    it('el host puede empezar solo porque los bots completan los asientos', () => {
         const soloHost = {
             ...room,
             playerCount: 1,
@@ -271,8 +271,9 @@ describe('sala de espera en vivo', () => {
         const button = wrapper.find('button.btn-primary');
 
         expect(button.exists()).toBe(true);
-        expect(button.attributes('disabled')).toBeDefined();
-        expect(button.text()).toContain('Faltan jugadores para empezar');
+        expect(button.attributes('disabled')).toBeUndefined();
+        expect(button.text()).toContain('Empezar partida');
+        expect(wrapper.text()).toContain('con bots al empezar');
         expect(wrapper.text()).not.toContain('Esperando a que');
     });
 

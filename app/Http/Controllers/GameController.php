@@ -9,6 +9,7 @@ use App\Application\Game\Exceptions\StaleVersionException;
 use App\Application\Game\Exceptions\UnauthorizedPlayerException;
 use App\Application\Game\Queries\GetGameResult;
 use App\Application\Game\Queries\GetGameSnapshot;
+use App\Application\Game\Services\BotTurnService;
 use App\Application\Game\Services\GameService;
 use App\Models\Game;
 use App\Support\PlayerSession;
@@ -20,6 +21,7 @@ final class GameController extends Controller
 {
     public function __construct(
         private readonly GameService $games,
+        private readonly BotTurnService $bots,
         private readonly GetGameSnapshot $snapshots,
         private readonly GetGameResult $results,
     ) {}
@@ -30,7 +32,13 @@ final class GameController extends Controller
             $game = $this->findGame($code);
             $player = $this->games->authenticate($game, PlayerSession::tokenFor($code, $request));
 
-            return $this->snapshots->handle($game->load('players'), $player)->toArray();
+            // Respaldo: si el turno quedó en un bot (proceso interrumpido o
+            // evento perdido), el sondeo del cliente lo desbloquea.
+            $bots = $this->bots->advance($game, $player);
+            $this->dispatchBroadcasts($bots['broadcasts']);
+
+            return $bots['snapshot']
+                ?? $this->snapshots->handle($game->load('players'), $player)->toArray();
         });
     }
 
@@ -44,6 +52,10 @@ final class GameController extends Controller
             $outcome = $this->games->roll($game, $player, $version === null ? null : (int) $version);
             $this->dispatchBroadcasts($outcome['broadcasts']);
 
+            // Los bots juegan sus turnos antes de devolver la respuesta.
+            $bots = $this->bots->advance($game, $player);
+            $this->dispatchBroadcasts($bots['broadcasts']);
+
             Log::info('game.roll', [
                 'game_id' => $game->id,
                 'game_code' => $game->code,
@@ -54,7 +66,7 @@ final class GameController extends Controller
                 'pending_roll' => $outcome['snapshot']['pendingRoll'] ?? null,
             ]);
 
-            return $outcome['snapshot'];
+            return $bots['snapshot'] ?? $outcome['snapshot'];
         });
     }
 
@@ -77,7 +89,10 @@ final class GameController extends Controller
             );
             $this->dispatchBroadcasts($outcome['broadcasts']);
 
-            return $outcome['snapshot'];
+            $bots = $this->bots->advance($game, $player);
+            $this->dispatchBroadcasts($bots['broadcasts']);
+
+            return $bots['snapshot'] ?? $outcome['snapshot'];
         });
     }
 

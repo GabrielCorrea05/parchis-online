@@ -14,6 +14,7 @@ class Player extends Model
         'token_hash',
         'is_host',
         'is_connected',
+        'is_bot',
         'seat',
     ];
 
@@ -25,6 +26,7 @@ class Player extends Model
             'seat' => 'integer',
             'is_host' => 'boolean',
             'is_connected' => 'boolean',
+            'is_bot' => 'boolean',
         ];
     }
 

@@ -169,7 +169,7 @@ final class RoomController extends Controller
             }
 
             if ($wasHost) {
-                $newHost = $fresh->players()->orderBy('seat')->first();
+                $newHost = $fresh->players()->where('is_bot', false)->orderBy('seat')->first();
 
                 if ($newHost !== null) {
                     $fresh->update(['host_player_id' => $newHost->id]);
@@ -186,7 +186,7 @@ final class RoomController extends Controller
         $this->announce(PlayerLeft::class, $game->code, $game, "{$nickname} ha salido de la sala.");
 
         if ($wasHost) {
-            $newHost = $game->players()->orderBy('seat')->first();
+            $newHost = $game->players()->where('is_bot', false)->orderBy('seat')->first();
             $message = $newHost !== null
                 ? "{$newHost->nickname} es el nuevo host."
                 : 'No quedan jugadores en la sala.';
@@ -215,9 +215,10 @@ final class RoomController extends Controller
 
         $playerCount = $game->players()->count();
 
-        if ($playerCount < config('parchis.min_players') || $playerCount > config('parchis.max_players')) {
+        // Con bots de relleno basta un humano para empezar (1 + 3, 2 + 2…).
+        if ($playerCount < 1 || $playerCount > config('parchis.max_players')) {
             return to_route('rooms.show', $game->code)
-                ->withErrors(['start' => 'Se necesitan entre 2 y 4 jugadores.']);
+                ->withErrors(['start' => 'La sala no tiene jugadores.']);
         }
 
         try {

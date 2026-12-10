@@ -142,19 +142,28 @@ it('rechaza unirse cuando la partida ya ha empezado', function () {
     expect($game->players()->count())->toBe(1);
 });
 
-it('rechaza que el host inicie con menos de dos jugadores', function () {
+it('inicia la partida en solitario y rellena los asientos con tres bots', function () {
     $game = makeGame();
     $token = newToken();
-    addPlayer($game, 'Ana', 'red', $token, host: true);
+    $host = addPlayer($game, 'Ana', 'red', $token, host: true);
     $this->withUnencryptedCookie(PlayerSession::COOKIE_NAME, json_encode([$game->code => $token], JSON_THROW_ON_ERROR));
 
-    $this->post("/rooms/{$game->code}/start")->assertSessionHasErrors('start');
+    $this->post("/rooms/{$game->code}/start")->assertRedirect("/rooms/{$game->code}");
 
-    expect($game->refresh()->status)->toBe(GameStatus::Waiting)
-        ->and($game->arms)->toBeNull();
+    $game->refresh();
+    $players = $game->players()->get();
+
+    expect($game->status)->toBe(GameStatus::InProgress)
+        ->and($players)->toHaveCount(4)
+        ->and($players->where('is_bot', true))->toHaveCount(3)
+        ->and($players->where('is_bot', false))->toHaveCount(1)
+        ->and($players->where('is_host', true)->first()?->id)->toBe($host->id)
+        ->and($players->pluck('color')->unique())->toHaveCount(4)
+        ->and($players->pluck('seat')->sort()->values()->all())->toBe([0, 1, 2, 3])
+        ->and($game->state['currentPlayerId'])->toBe($host->id);
 });
 
-it('inicia la partida con dos jugadores y fija el tablero clásico de cuatro brazos', function () {
+it('inicia la partida con dos humanos, dos bots y fija el tablero clásico de cuatro brazos', function () {
     Event::fake([GameStarted::class]);
 
     $game = makeGame();
@@ -170,8 +179,9 @@ it('inicia la partida con dos jugadores y fija el tablero clásico de cuatro bra
     expect($game->status)->toBe(GameStatus::InProgress)
         ->and($game->arms)->toBe(4)
         ->and($game->board_config['arms'])->toBe(4)
-        ->and($game->board_config['occupiedArms'])->toBe([1, 2])
+        ->and($game->board_config['occupiedArms'])->toBe([0, 1, 2, 3])
         ->and($game->board_config['safeCells'])->toHaveCount(12)
+        ->and($game->players()->where('is_bot', true)->count())->toBe(2)
         ->and($game->started_at)->not->toBeNull();
 
     // Rojo sale por la 39 (brazo 2) y azul por la 22 (brazo 1).

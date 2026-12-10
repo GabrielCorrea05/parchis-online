@@ -19,6 +19,7 @@ final class GetRoomView
             'isHost' => $game->host_player_id === $player->id,
             'isConnected' => $player->is_connected,
             'isYou' => $current?->id === $player->id,
+            'isBot' => (bool) $player->is_bot,
         ])->all();
 
         $playerCount = count($players);
@@ -38,10 +39,11 @@ final class GetRoomView
 
         $board = $game->board_config ?? BoardFactory::forArms($previewArms, $colors);
 
+        // El host puede empezar solo: los asientos libres se completan con bots.
         $canStart = $current !== null
             && $game->host_player_id === $current->id
             && $game->isWaiting()
-            && $playerCount >= config('parchis.min_players')
+            && $playerCount >= 1
             && $playerCount <= config('parchis.max_players');
 
         return new RoomView(

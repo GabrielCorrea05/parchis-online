@@ -32,7 +32,7 @@ final class GameEngine
     }
 
     /**
-     * @param  array<int, array{id: int, nickname: string, color: string, seat: int, isConnected?: bool}>  $players
+     * @param  array<int, array{id: int, nickname: string, color: string, seat: int, isConnected?: bool, isBot?: bool}>  $players
      * @param  list<int>|null  $turnOrder  Si se entrega, se respeta; si no, empieza el host y sigue el seat.
      * @return array<string, mixed>
      */
@@ -51,6 +51,7 @@ final class GameEngine
                 'color' => $player['color'],
                 'seat' => $player['seat'],
                 'isConnected' => $player['isConnected'] ?? true,
+                'isBot' => $player['isBot'] ?? false,
             ];
             $seats[$player['id']] = $player['seat'];
         }

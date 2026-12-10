@@ -697,7 +697,8 @@ onBeforeUnmount(() => {
                             />
                             <span class="text-sm font-bold text-[var(--c-ink)]">
                                 {{ currentPlayer.nickname }}
-                                <span v-if="isMyTurn">· tú</span>
+                                <span v-if="currentPlayer.isBot">· bot</span>
+                                <span v-else-if="isMyTurn">· tú</span>
                             </span>
                         </div>
                         <p v-else class="mt-2 text-sm text-[var(--c-muted)]">

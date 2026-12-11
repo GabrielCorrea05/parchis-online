@@ -336,6 +336,7 @@ function onKeydown(event: KeyboardEvent): void {
             "
             :safe="safeCells.has(cell.index)"
             :label="cell.label"
+            :special="cell.special ?? null"
         />
 
         <g

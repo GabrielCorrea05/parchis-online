@@ -28,6 +28,7 @@ final readonly class GameSnapshot
         public ?int $pendingRoll,
         public array $legalMoves,
         public ?array $result,
+        public bool $specialTilesEnabled,
     ) {}
 
     /**
@@ -49,6 +50,7 @@ final readonly class GameSnapshot
             'pendingRoll' => $this->pendingRoll,
             'legalMoves' => $this->legalMoves,
             'result' => $this->result,
+            'specialTilesEnabled' => $this->specialTilesEnabled,
         ];
     }
 }

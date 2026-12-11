@@ -13,6 +13,7 @@ use App\Domain\Game\Exceptions\GameRuleViolation;
 use App\Domain\Game\Services\BoardFactory;
 use App\Domain\Game\Services\DiceRoller;
 use App\Domain\Game\Services\GameEngine;
+use App\Domain\Game\Services\SpecialTileGenerator;
 use App\Infrastructure\Broadcasting\BroadcastPayload;
 use App\Infrastructure\Broadcasting\CaptureOccurred;
 use App\Infrastructure\Broadcasting\DiceRolled;
@@ -40,6 +41,7 @@ final class GameService
         private readonly GetGameSnapshot $snapshots,
         private readonly ResultBuilder $results,
         private readonly RoomCodeGenerator $codes,
+        private readonly SpecialTileGenerator $specialTiles,
     ) {}
 
     public function authenticate(Game $game, ?string $token): Player
@@ -112,6 +114,16 @@ final class GameService
             }
 
             $board = BoardFactory::forArms($arms, $colorsBySeat);
+            $specialLayout = $fresh->special_tiles_enabled
+                ? (is_array($fresh->special_layout) && $fresh->special_layout !== []
+                    ? $fresh->special_layout
+                    : $this->specialTiles->generate($board))
+                : null;
+
+            if ($specialLayout !== null) {
+                $board = BoardFactory::withSpecialTiles($board, $specialLayout);
+            }
+
             $state = GameEngine::initialState($playersForEngine, (int) $host->id);
             $message = "¡Partida iniciada! Tablero fijado con {$arms} brazos.";
 
@@ -119,6 +131,7 @@ final class GameService
                 'status' => GameStatus::InProgress,
                 'arms' => $arms,
                 'board_config' => $board,
+                'special_layout' => $specialLayout,
                 'state' => $state,
                 'started_at' => now(),
                 'version' => $fresh->version + 1,
@@ -204,6 +217,38 @@ final class GameService
     }
 
     /**
+     * Resuelve la elección de una casilla sorpresa o de ataque.
+     *
+     * @return array{snapshot: array<string, mixed>, broadcasts: list<object>}
+     */
+    public function choose(Game $game, Player $player, string $choice, ?int $version): array
+    {
+        /** @var list<object> $broadcasts */
+        $broadcasts = [];
+
+        $snapshot = $this->withLock($game, function (Game $fresh) use ($player, $choice, $version, &$broadcasts): array {
+            $this->assertVersion($fresh, $version);
+            [$state, $board] = $this->assertActive($fresh, $player, true);
+
+            if ($choice === '') {
+                throw new GameActionRejected('Debes elegir una opción para el efecto especial.');
+            }
+
+            $engine = new GameEngine($board);
+
+            try {
+                $outcome = $engine->resolveChoice($choice, $state);
+            } catch (GameRuleViolation $exception) {
+                throw new GameActionRejected($exception->getMessage());
+            }
+
+            return $this->persist($fresh, $player, $outcome, 'special', $broadcasts);
+        });
+
+        return ['snapshot' => $snapshot, 'broadcasts' => $broadcasts];
+    }
+
+    /**
      * @return array{newCode: string, message: string, broadcasts: list<object>}
      */
     public function rematch(Game $game, Player $player): array
@@ -222,10 +267,16 @@ final class GameService
             }
 
             $newCode = $this->codes->generate();
+            $specialLayout = $fresh->special_tiles_enabled
+                ? $this->specialTiles->generate(BoardFactory::forArms(4))
+                : null;
+
             $newGame = Game::create([
                 'code' => $newCode,
                 'status' => GameStatus::Waiting,
                 'version' => 0,
+                'special_tiles_enabled' => (bool) $fresh->special_tiles_enabled,
+                'special_layout' => $specialLayout,
             ]);
 
             // Los bots no se clonan: se vuelven a crear al iniciar la revancha.

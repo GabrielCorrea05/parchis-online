@@ -20,6 +20,7 @@ final readonly class RoomView
         public int $maxPlayers,
         public ?int $currentPlayerId,
         public bool $canStart,
+        public bool $specialTilesEnabled,
     ) {}
 
     /** @return array<string, mixed> */

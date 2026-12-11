@@ -15,11 +15,13 @@ const nicknameErrorId = useId();
 const codeId = useId();
 const codeErrorId = useId();
 const createHintId = useId();
+const specialTilesHintId = useId();
 
 const form = useForm({
     nickname: '',
     color: props.colors[0]?.name ?? 'yellow',
     code: '',
+    specialTiles: true,
 });
 
 const createRoom = () => form.post('/rooms');
@@ -76,6 +78,36 @@ const joinRoom = () =>
                         :colors="colors"
                         :error="form.errors.color"
                     />
+
+                    <div
+                        class="rounded-[var(--radius-md)] border border-[var(--c-line)] bg-[var(--c-surface-2)] p-4"
+                    >
+                        <label class="flex cursor-pointer items-start gap-3">
+                            <input
+                                v-model="form.specialTiles"
+                                type="checkbox"
+                                class="mt-1 h-4 w-4 accent-[var(--c-accent)]"
+                                :aria-describedby="specialTilesHintId"
+                            />
+                            <span>
+                                <span
+                                    class="block text-sm font-bold text-[var(--c-ink)]"
+                                >
+                                    Casillas especiales
+                                </span>
+                                <span
+                                    :id="specialTilesHintId"
+                                    class="hint mt-1 block"
+                                >
+                                    Reparte al azar casillas de estrella,
+                                    sorpresa, turbo, trampa, escudo y ataque.
+                                    Cada partida tiene un reparto distinto y
+                                    puedes desactivarlas para jugar al parchís
+                                    clásico.
+                                </span>
+                            </span>
+                        </label>
+                    </div>
 
                     <button
                         type="submit"

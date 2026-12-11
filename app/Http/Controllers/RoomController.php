@@ -8,6 +8,7 @@ use App\Application\Game\Services\GameService;
 use App\Application\Game\Services\RoomCodeGenerator;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Services\BoardFactory;
+use App\Domain\Game\Services\SpecialTileGenerator;
 use App\Http\Requests\CreateRoomRequest;
 use App\Http\Requests\JoinRoomRequest;
 use App\Infrastructure\Broadcasting\BroadcastPayload;
@@ -30,6 +31,7 @@ final class RoomController extends Controller
         private readonly GetRoomView $getRoomView,
         private readonly GameService $games,
         private readonly RoomCodeGenerator $codes,
+        private readonly SpecialTileGenerator $specialTiles,
     ) {}
 
     public function create(): Response
@@ -50,12 +52,18 @@ final class RoomController extends Controller
 
         $code = $this->generateCode();
         $token = PlayerSession::generateToken();
+        $specialTiles = (bool) ($request->validated('specialTiles') ?? false);
+        $specialLayout = $specialTiles
+            ? $this->specialTiles->generate(BoardFactory::forArms($arms))
+            : null;
 
-        $game = DB::transaction(function () use ($request, $code, $token): Game {
+        $game = DB::transaction(function () use ($request, $code, $token, $specialTiles, $specialLayout): Game {
             $game = Game::create([
                 'code' => $code,
                 'status' => GameStatus::Waiting,
                 'version' => 0,
+                'special_tiles_enabled' => $specialTiles,
+                'special_layout' => $specialLayout,
             ]);
 
             $host = $this->addPlayer($game, $request->validated('nickname'), $request->validated('color'), $token, true);

@@ -327,6 +327,29 @@ const copyCode = async () => {
                         sin jugador se dibujan igual, con sus 3 casillas seguras
                         y sin fichas.
                     </p>
+
+                    <div
+                        v-if="room.specialTilesEnabled"
+                        class="mt-4 rounded-[var(--radius-md)] border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3"
+                    >
+                        <p class="text-sm font-bold text-[var(--c-ink)]">
+                            Casillas especiales activas
+                        </p>
+                        <p class="hint mt-1">
+                            Este reparto es aleatorio y quedará fijado al
+                            empezar. Se activan solo al caer sobre ellas:
+                        </p>
+                        <ul
+                            class="mt-2 grid gap-1 text-xs text-[var(--c-muted)] sm:grid-cols-2"
+                        >
+                            <li>★ Estrella: recompensa aleatoria.</li>
+                            <li>? Sorpresa: elegir ±3 casillas.</li>
+                            <li>⚡ Turbo: tirada adicional.</li>
+                            <li>! Trampa: retrocede lo tirado.</li>
+                            <li>⛨ Escudo: bloquea un ataque.</li>
+                            <li>⚔ Ataque: rival retrocede 3.</li>
+                        </ul>
+                    </div>
                 </section>
             </div>
         </div>

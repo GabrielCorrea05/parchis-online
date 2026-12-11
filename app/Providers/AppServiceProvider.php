@@ -41,8 +41,14 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * En Wasmer Hobby no hay cron jobs ni SSH: inicializa el esquema en el
-     * primer arranque. Solo se activa con PARCHIS_AUTO_MIGRATE=true.
+     * En Wasmer Hobby no hay cron jobs ni SSH: aplica las migraciones
+     * pendientes en cada arranque. Solo se activa con PARCHIS_AUTO_MIGRATE=true.
+     *
+     * No basta con comprobar si existe `games`: en producción esa tabla ya
+     * existía y las migraciones posteriores (`is_bot`, casillas especiales…)
+     * nunca se aplicaban, lo que rompía el inicio de partida con un 500 al
+     * crear los bots. Comparamos las migraciones ejecutadas con los archivos
+     * para detectar las pendientes sin volver a migrar en cada petición.
      */
     protected function ensureDatabaseSchema(): void
     {
@@ -51,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         try {
-            if (! Schema::hasTable('games')) {
+            if ($this->hasPendingMigrations()) {
                 Artisan::call('migrate', ['--force' => true]);
             }
         } catch (Throwable $exception) {
@@ -59,6 +65,18 @@ class AppServiceProvider extends ServiceProvider
                 'message' => $exception->getMessage(),
             ]);
         }
+    }
+
+    protected function hasPendingMigrations(): bool
+    {
+        if (! Schema::hasTable('migrations')) {
+            return true;
+        }
+
+        $files = glob(database_path('migrations/*.php')) ?: [];
+        $ran = DB::table('migrations')->count();
+
+        return count($files) > $ran;
     }
 
     /**

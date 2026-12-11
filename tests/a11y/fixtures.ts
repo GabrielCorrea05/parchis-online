@@ -36,6 +36,7 @@ export const board: Record<string, unknown> = {
             safe: false,
             occupied: true,
             label: 6,
+            special: 'star',
             x: 442.11,
             y: 568.42,
             next: 2,
@@ -179,6 +180,7 @@ export const room: Record<string, unknown> = {
     canStart: true,
     arms: 4,
     board,
+    specialTilesEnabled: true,
 };
 
 const pieces = {
@@ -205,6 +207,7 @@ export const snapshot: Record<string, unknown> = {
     legalMoves: ['p2'],
     version: 7,
     result: null,
+    specialTilesEnabled: true,
     state: {
         players: {
             1: {

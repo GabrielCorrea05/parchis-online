@@ -95,6 +95,66 @@ final class BotStrategy
     }
 
     /**
+     * Elige la opción de una casilla sorpresa o el objetivo de una casilla de
+     * ataque. Los bots usan la misma autoridad que los humanos: solo eligen
+     * entre las opciones que ya calculó el motor.
+     *
+     * @param  array{arms: int, cellsPerArm: int, homeLength: int, safeCells?: list<int>, startIndices?: list<int>, entryOffset?: int}  $board
+     * @param  array<string, mixed>  $state
+     */
+    public function chooseSpecial(array $board, array $state): ?string
+    {
+        $pending = $state['pendingChoice'] ?? null;
+
+        if (! is_array($pending)) {
+            return null;
+        }
+
+        $type = (string) ($pending['type'] ?? '');
+        $pieceId = (string) ($pending['pieceId'] ?? '');
+
+        if ($type === 'surprise') {
+            $piece = $state['pieces'][$pieceId] ?? null;
+
+            if (! is_array($piece) || ! is_int($piece['progress'])) {
+                return null;
+            }
+
+            $movement = new MovementValidator($board);
+            $forward = $movement->destination((int) $piece['progress'], 3);
+
+            return $forward <= $movement->goal() ? 'forward' : 'back';
+        }
+
+        if ($type === 'attack') {
+            $options = array_values(array_filter(
+                array_map('strval', (array) ($pending['options'] ?? [])),
+                static fn (string $id): bool => $id !== '',
+            ));
+
+            $best = null;
+            $bestProgress = -1;
+
+            foreach ($options as $id) {
+                $piece = $state['pieces'][$id] ?? null;
+
+                if (! is_array($piece) || ! is_int($piece['progress'])) {
+                    continue;
+                }
+
+                if ((int) $piece['progress'] > $bestProgress) {
+                    $best = $id;
+                    $bestProgress = (int) $piece['progress'];
+                }
+            }
+
+            return $best ?? ($options[0] ?? null);
+        }
+
+        return null;
+    }
+
+    /**
      * @param  array<string, mixed>  $state
      * @param  array<string, array{id: string, playerId: int, seat: int, slot: int, progress: int|null}>  $pieces
      * @return list<string>

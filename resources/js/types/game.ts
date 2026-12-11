@@ -1,4 +1,10 @@
-import type { BoardArm, BoardCell, BoardConfig, RoomPlayer } from './room';
+import type {
+    BoardArm,
+    BoardCell,
+    BoardConfig,
+    RoomPlayer,
+    SpecialTileType,
+} from './room';
 
 /** El tablero de partida añade las bases, las casas y el campo `next`. */
 export type GameBoardCell = BoardCell & {
@@ -55,6 +61,30 @@ export type GameStatePlayer = {
     isBot?: boolean;
 };
 
+export type SpecialChoice = {
+    type: 'surprise' | 'attack';
+    tile: SpecialTileType;
+    playerId: number;
+    pieceId: string;
+    options: string[];
+    extraTurn: boolean;
+};
+
+export type LastSpecial = {
+    id: number;
+    tile: SpecialTileType;
+    playerId: number;
+    pieceId?: string | null;
+    message: string;
+    reward?: 'advance' | 'shield' | 'extra';
+    choice?: 'forward' | 'back';
+    from?: number | null;
+    to?: number | null;
+    targetPieceId?: string;
+    targetPlayerId?: number;
+    blocked?: boolean;
+};
+
 export type DiceHistoryEntry = {
     playerId: number;
     value: number;
@@ -78,6 +108,12 @@ export type GameState = {
     turns: number;
     totalRolls: number;
     captures: Record<string, number>;
+    /** Escudo activo por jugador (protege una vez de una casilla de ataque). */
+    shields?: Record<string, boolean>;
+    /** Elección pendiente de sorpresa o ataque; bloquea tirar/mover. */
+    pendingChoice?: SpecialChoice | null;
+    specialSeq?: number;
+    lastSpecial?: LastSpecial | null;
     status: 'in_progress' | 'finished';
     winnerPlayerId: number | null;
     result: Record<string, unknown> | GameResult | null;
@@ -97,6 +133,7 @@ export type GameSnapshot = {
     pendingRoll: number | null;
     legalMoves: string[];
     result: Record<string, unknown> | GameResult | null;
+    specialTilesEnabled: boolean;
 };
 
 /**

@@ -3,6 +3,7 @@
 use App\Domain\Game\Enums\Color;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Services\BoardFactory;
+use App\Domain\Game\Services\SpecialTileGenerator;
 use App\Infrastructure\Broadcasting\GameStarted;
 use App\Infrastructure\Broadcasting\HostChanged;
 use App\Infrastructure\Broadcasting\PlayerJoined;
@@ -307,4 +308,63 @@ it('muestra el color canónico del brazo vacío en la previsualización', functi
             ->where('room.board.safeCells', [0, 7, 12, 17, 24, 29, 34, 41, 46, 51, 58, 63])
             ->where('room.board.armsDetail.0.color', 'yellow')
             ->where('room.board.armsDetail.2.color', 'red'));
+});
+
+it('activa o desactiva las casillas especiales al crear la sala', function () {
+    Event::fake([PlayerJoined::class]);
+
+    $this->post('/rooms', [
+        'nickname' => 'Ana',
+        'color' => 'red',
+        'specialTiles' => true,
+    ])->assertRedirect();
+
+    $enabled = Game::latest('id')->firstOrFail();
+
+    expect($enabled->special_tiles_enabled)->toBeTrue()
+        ->and($enabled->special_layout)->toHaveCount(12);
+
+    $this->post('/rooms', [
+        'nickname' => 'Beto',
+        'color' => 'blue',
+    ])->assertRedirect();
+
+    $disabled = Game::latest('id')->firstOrFail();
+
+    expect($disabled->special_tiles_enabled)->toBeFalse()
+        ->and($disabled->special_layout)->toBeNull();
+});
+
+it('congela el reparto especial en el tablero al iniciar la partida', function () {
+    Event::fake([GameStarted::class, PlayerJoined::class]);
+
+    $game = makeGame('SP'.Str::upper(Str::random(2)));
+    $token = newToken();
+    addPlayer($game, 'Ana', 'red', $token, host: true);
+    addPlayer($game, 'Beto', 'blue', newToken());
+
+    $layout = (new SpecialTileGenerator)->generate(
+        BoardFactory::forArms(4),
+        static fn (int $max): int => 0,
+    );
+
+    $game->update([
+        'special_tiles_enabled' => true,
+        'special_layout' => $layout,
+    ]);
+
+    $this->withUnencryptedCookie(PlayerSession::COOKIE_NAME, json_encode([$game->code => $token], JSON_THROW_ON_ERROR));
+
+    $this->get("/rooms/{$game->code}")
+        ->assertInertia(fn ($page) => $page
+            ->component('Rooms/Waiting')
+            ->where('room.specialTilesEnabled', true)
+            ->where('room.board.specialCells', fn ($cells) => count($cells) === 12));
+
+    $this->post("/rooms/{$game->code}/start")->assertRedirect();
+
+    $game->refresh();
+
+    expect($game->board_config['specialCells'])->toHaveCount(12)
+        ->and(collect($game->board_config['cells'])->whereNotNull('special'))->toHaveCount(12);
 });

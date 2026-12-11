@@ -265,6 +265,44 @@ it('pasa el turno aunque salga un seis sin movimientos legales', function () {
     Event::assertDispatched(GameStateUpdated::class, fn (GameStateUpdated $event) => $event->reason === 'no_legal_move');
 });
 
+it('resuelve por HTTP la elección de una casilla sorpresa', function () {
+    $data = gfStartedGame();
+    $board = BoardFactory::withSpecialTiles($data['board'], [
+        ['index' => 5, 'type' => 'surprise'],
+    ]);
+    $state = $data['game']->state;
+    $state['pieces']['1-0']['progress'] = 5;
+    $state['pendingChoice'] = [
+        'type' => 'surprise',
+        'tile' => 'surprise',
+        'playerId' => 1,
+        'pieceId' => '1-0',
+        'options' => ['forward', 'back'],
+        'extraTurn' => false,
+    ];
+
+    $data['game']->update(['board_config' => $board, 'state' => $state]);
+
+    $resolved = $this->withHeader(PlayerSession::TOKEN_HEADER, $data['tokens'][1])
+        ->postJson("/api/games/{$data['game']->code}/choices", ['choice' => 'forward'])
+        ->assertOk()
+        ->json();
+
+    expect($resolved['state']['pieces']['1-0']['progress'])->toBe(8)
+        ->and($resolved['state']['pendingChoice'])->toBeNull()
+        ->and($resolved['state']['currentPlayerId'])->toBe(2)
+        ->and($resolved['state']['lastSpecial']['tile'])->toBe('surprise');
+});
+
+it('rechaza una elección especial que no está pendiente', function () {
+    $data = gfStartedGame();
+
+    $this->withHeader(PlayerSession::TOKEN_HEADER, $data['tokens'][1])
+        ->postJson("/api/games/{$data['game']->code}/choices", ['choice' => 'forward'])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'No hay ningún efecto especial pendiente.');
+});
+
 it('autoriza el canal privado de partida con el token de jugador', function () {
     $data = gfStartedGame();
     $authorize = Broadcast::getChannels()->get('game.{gameId}');

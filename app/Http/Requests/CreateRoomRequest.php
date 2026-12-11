@@ -19,6 +19,7 @@ final class CreateRoomRequest extends FormRequest
         return [
             'nickname' => ['required', 'string', 'min:2', 'max:24'],
             'color' => ['required', 'string', Rule::in(Color::values())],
+            'specialTiles' => ['sometimes', 'boolean'],
         ];
     }
 }

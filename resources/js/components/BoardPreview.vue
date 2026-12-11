@@ -82,6 +82,7 @@ const safeCells = computed(() => new Set<number>(props.board.safeCells ?? []));
             "
             :safe="safeCells.has(cell.index)"
             :label="cell.label"
+            :special="cell.special ?? null"
             pattern-id="preview-hatch-safe"
         />
 

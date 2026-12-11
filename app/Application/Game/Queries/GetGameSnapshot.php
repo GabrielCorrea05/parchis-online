@@ -42,6 +42,7 @@ final class GetGameSnapshot
             pendingRoll: $pendingRoll === null ? null : (int) $pendingRoll,
             legalMoves: is_array($legalMoves) ? array_values($legalMoves) : [],
             result: $game->isFinished() ? $this->result->handle($game) : null,
+            specialTilesEnabled: (bool) $game->special_tiles_enabled,
         );
     }
 }

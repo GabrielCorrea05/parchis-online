@@ -3,6 +3,19 @@ export type ColorOption = {
     hex: string;
 };
 
+export type SpecialTileType =
+    | 'star'
+    | 'surprise'
+    | 'turbo'
+    | 'trap'
+    | 'shield'
+    | 'attack';
+
+export type BoardSpecialCell = {
+    index: number;
+    type: SpecialTileType;
+};
+
 export type RoomPlayer = {
     id: number;
     nickname: string;
@@ -23,6 +36,8 @@ export type BoardCell = {
     occupied: boolean;
     /** Numeración clásica del parchís (5, 22, 39, 56 en las salidas). */
     label?: number;
+    /** Casilla especial opcional repartida al azar en cada partida. */
+    special?: SpecialTileType | null;
     x: number;
     y: number;
 };
@@ -55,6 +70,8 @@ export type BoardConfig = {
     startIndices?: number[];
     /** Offset de la casilla de entrada al pasillo dentro del brazo anterior. */
     entryOffset?: number;
+    /** Reparto congelado de casillas especiales (solo si la mecánica está activa). */
+    specialCells?: BoardSpecialCell[];
 };
 
 export type Room = {
@@ -69,4 +86,5 @@ export type Room = {
     maxPlayers: number;
     currentPlayerId: number | null;
     canStart: boolean;
+    specialTilesEnabled: boolean;
 };

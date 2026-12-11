@@ -2,6 +2,7 @@
 
 namespace App\Domain\Game\Services;
 
+use App\Domain\Game\Enums\SpecialTileType;
 use InvalidArgumentException;
 
 /**
@@ -235,6 +236,59 @@ final class BoardFactory
             'startIndices' => array_map('intval', array_column($armsDetail, 'salidaIndex')),
             'entryOffset' => $entryOffset,
         ];
+    }
+
+    /**
+     * Añade al tablero un reparto concreto de casillas especiales.
+     *
+     * El layout se guarda en el JSON del tablero para que cliente y motor
+     * dibujen/validen exactamente las mismas casillas. Cada celda recibe su
+     * tipo en `special` y el tablero expone además la lista `specialCells`.
+     *
+     * @param  array<string, mixed>  $board
+     * @param  array<int, mixed>  $layout
+     * @return array<string, mixed>
+     */
+    public static function withSpecialTiles(array $board, array $layout): array
+    {
+        $total = count($board['cells'] ?? []);
+        $byIndex = [];
+
+        foreach ($layout as $tile) {
+            if (! is_array($tile)) {
+                continue;
+            }
+
+            $index = (int) ($tile['index'] ?? -1);
+            $type = (string) ($tile['type'] ?? '');
+
+            if ($index < 0 || $index >= $total || ! SpecialTileType::isValid($type)) {
+                continue;
+            }
+
+            $byIndex[$index] = $type;
+        }
+
+        $cells = [];
+
+        foreach ($board['cells'] ?? [] as $cell) {
+            $index = (int) ($cell['index'] ?? 0);
+            $cell['special'] = $byIndex[$index] ?? null;
+            $cells[] = $cell;
+        }
+
+        $specialCells = [];
+
+        foreach ($byIndex as $index => $type) {
+            $specialCells[] = ['index' => (int) $index, 'type' => $type];
+        }
+
+        usort($specialCells, static fn (array $a, array $b): int => $a['index'] <=> $b['index']);
+
+        $board['cells'] = $cells;
+        $board['specialCells'] = $specialCells;
+
+        return $board;
     }
 
     private static function indexForLabel(int $label, int $total, int $offset): int

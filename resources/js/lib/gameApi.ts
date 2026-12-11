@@ -126,6 +126,17 @@ export async function movePiece(
     });
 }
 
+export async function chooseSpecial(
+    code: string,
+    choice: string,
+    version: number,
+): Promise<GameSnapshot> {
+    return request<GameSnapshot>(`/api/games/${code}/choices`, code, {
+        method: 'POST',
+        body: JSON.stringify({ choice, version }),
+    });
+}
+
 export async function getResult(code: string): Promise<GameResult> {
     return request<GameResult>(`/api/games/${code}/result`, code, {
         method: 'GET',

@@ -15,7 +15,13 @@ import Dice from '@/components/Dice.vue';
 import ParchisBoard from '@/components/ParchisBoard.vue';
 import PlayerBadge from '@/components/PlayerBadge.vue';
 import PlayerList from '@/components/PlayerList.vue';
-import { GameApiError, getSnapshot, movePiece, roll } from '@/lib/gameApi';
+import {
+    GameApiError,
+    chooseSpecial,
+    getSnapshot,
+    movePiece,
+    roll,
+} from '@/lib/gameApi';
 import { configureGameEcho } from '@/lib/echo';
 import {
     playerToken,
@@ -29,6 +35,8 @@ import type {
     GameEventSnapshot,
     GamePiece,
     GameSnapshot,
+    LastSpecial,
+    SpecialTileType,
 } from '@/types';
 
 const props = defineProps<{
@@ -46,6 +54,7 @@ configureGameEcho({
 
 const boardSummaryId = useId();
 const boardTableId = useId();
+const choiceTitleId = useId();
 
 const youId = ref<number | null>(
     props.snapshot.youPlayerId ??
@@ -72,6 +81,8 @@ const captureFlash = ref(false);
 const winning = ref(false);
 const error = ref('');
 const announcement = ref('');
+const specialToast = ref<LastSpecial | null>(null);
+const specialSeen = ref<number>(props.snapshot.state.lastSpecial?.id ?? 0);
 const log = ref<string[]>([]);
 const rollButton = ref<HTMLButtonElement | null>(null);
 const legalList = ref<HTMLElement | null>(null);
@@ -105,8 +116,20 @@ const currentPlayer = computed(
         ) ?? null,
 );
 const isMyTurn = computed(() => snapshot.value.currentPlayerId === youId.value);
+const pendingChoice = computed(
+    () => snapshot.value.state.pendingChoice ?? null,
+);
+const awaitingChoice = computed(
+    () =>
+        pendingChoice.value !== null &&
+        pendingChoice.value.playerId === youId.value,
+);
 const canRoll = computed(
-    () => isMyTurn.value && snapshot.value.pendingRoll === null && !busy.value,
+    () =>
+        isMyTurn.value &&
+        snapshot.value.pendingRoll === null &&
+        pendingChoice.value === null &&
+        !busy.value,
 );
 const canMove = computed(
     () =>
@@ -135,7 +158,10 @@ const boardSummary = computed(
     () =>
         `Tablero de ${snapshot.value.board.arms} brazos. Turno de ${playerName(snapshot.value.currentPlayerId)}. ` +
         `Dado: ${snapshot.value.pendingRoll ?? snapshot.value.state.dice.last ?? 'sin tirar'}. ` +
-        `Fichas movibles: ${canMove.value ? legalMoves.value.length : 0}.`,
+        `Fichas movibles: ${canMove.value ? legalMoves.value.length : 0}. ` +
+        (pendingChoice.value
+            ? 'Hay un efecto especial pendiente de elegir.'
+            : ''),
 );
 
 const playerName = (id: number | null | undefined): string =>
@@ -162,6 +188,86 @@ function pieceLocation(piece: GamePiece): string {
     return `en el recorrido, casilla ${label}`;
 }
 
+/* -------------------------------------------------------------------------
+ * Casillas especiales: textos, iconos y elecciones pendientes.
+ * ---------------------------------------------------------------------- */
+
+const specialMeta: Record<
+    SpecialTileType,
+    { label: string; glyph: string; color: string }
+> = {
+    star: { label: 'Estrella', glyph: '★', color: '#d99400' },
+    surprise: { label: 'Sorpresa', glyph: '?', color: '#7c4dff' },
+    turbo: { label: 'Turbo', glyph: '⚡', color: '#0284c7' },
+    trap: { label: 'Trampa', glyph: '!', color: '#c2262b' },
+    shield: { label: 'Escudo', glyph: '⛨', color: '#1d4ed8' },
+    attack: { label: 'Ataque', glyph: '⚔', color: '#c2410c' },
+};
+
+function metaFor(tile: SpecialTileType | string | undefined) {
+    return specialMeta[(tile as SpecialTileType) ?? 'star'] ?? specialMeta.star;
+}
+
+type ChoiceOption = { value: string; label: string; hint: string };
+
+const choiceOptions = computed<ChoiceOption[]>(() => {
+    const choice = pendingChoice.value;
+
+    if (choice === null) {
+        return [];
+    }
+
+    if (choice.type === 'surprise') {
+        return [
+            {
+                value: 'forward',
+                label: 'Avanzar 3 casillas',
+                hint: 'Si te pasaras de la meta, no te mueves.',
+            },
+            {
+                value: 'back',
+                label: 'Retroceder 3 casillas',
+                hint: 'Puede devolverte a una posición anterior del recorrido.',
+            },
+        ];
+    }
+
+    return choice.options.map((pieceId) => {
+        const piece = snapshot.value.state.pieces[pieceId];
+        const owner = snapshot.value.players.find(
+            (player) => player.id === piece?.playerId,
+        );
+
+        return {
+            value: pieceId,
+            label: piece
+                ? `Ficha ${pieceNumber(piece)} de ${owner?.nickname ?? 'rival'}`
+                : 'Ficha rival',
+            hint: piece ? pieceLocation(piece) : 'objetivo del ataque',
+        };
+    });
+});
+
+const choiceTitle = computed(() => {
+    const choice = pendingChoice.value;
+
+    if (choice === null) {
+        return '';
+    }
+
+    return choice.type === 'surprise'
+        ? 'Casilla sorpresa: elige tu movimiento'
+        : 'Casilla ataque: elige una ficha rival';
+});
+
+const shieldedPlayers = computed(() => {
+    const shields = snapshot.value.state.shields ?? {};
+
+    return snapshot.value.players.filter(
+        (player) => shields[String(player.id)] === true,
+    );
+});
+
 function pieceAccessibleLabel(piece: GamePiece): string {
     const owner =
         snapshot.value.players.find((player) => player.id === piece.playerId)
@@ -179,6 +285,7 @@ const reasonText: Record<string, string> = {
     third_six: 'ha perdido el turno por tres seises',
     no_legal_move: 'no tenía movimiento legal',
     extra_turn: 'vuelve a tirar por un 6',
+    special: 'ha resuelto una casilla especial',
     finish: 'ha terminado la partida',
 };
 
@@ -190,6 +297,28 @@ let announcementParts: string[] = [];
 let announcementVersion = -1;
 let flushTimer = 0;
 let rollTimer = 0;
+let specialTimer = 0;
+
+/**
+ * Cada efecto especial lleva un id incremental en el snapshot. Así se muestra
+ * una sola vez, aunque el evento llegue por WebSocket o por el sondeo de 5 s.
+ */
+watch(
+    () => snapshot.value.state.lastSpecial,
+    (value) => {
+        if (!value || value.id <= specialSeen.value) {
+            return;
+        }
+
+        specialSeen.value = value.id;
+        specialToast.value = value;
+        addLog(value.message);
+        window.clearTimeout(specialTimer);
+        specialTimer = window.setTimeout(() => {
+            specialToast.value = null;
+        }, 6000);
+    },
+);
 
 function showRollAnimation(): void {
     rolling.value = true;
@@ -385,6 +514,12 @@ useEcho<GameEventPayload>(
 
 async function focusNextAction(): Promise<void> {
     await nextTick();
+
+    if (awaitingChoice.value) {
+        document.querySelector<HTMLElement>('[data-special-choice]')?.focus();
+        return;
+    }
+
     const target = legalList.value?.querySelector<HTMLElement>(
         '[data-legal-piece-button]',
     );
@@ -481,6 +616,42 @@ async function doMove(pieceId: string): Promise<void> {
     }
 }
 
+async function doChoice(choice: string): Promise<void> {
+    if (!awaitingChoice.value || busy.value) {
+        return;
+    }
+
+    busy.value = true;
+    error.value = '';
+
+    try {
+        applyIncoming(
+            await chooseSpecial(props.snapshot.code, choice, version.value),
+            'special',
+        );
+        playMove();
+        await focusNextAction();
+    } catch (caught) {
+        if (caught instanceof GameApiError && caught.status === 409) {
+            await refresh();
+            error.value = '';
+            queueAnnouncement(
+                version.value,
+                'El tablero se había actualizado. Ya está sincronizado.',
+            );
+            flushAnnouncement();
+            return;
+        }
+
+        error.value =
+            caught instanceof Error
+                ? caught.message
+                : 'No se pudo resolver la casilla especial.';
+    } finally {
+        busy.value = false;
+    }
+}
+
 function onGlobalKeydown(event: KeyboardEvent): void {
     if (
         event.key.toLowerCase() !== 'r' ||
@@ -553,17 +724,105 @@ onBeforeUnmount(() => {
     window.clearInterval(snapshotPoll);
     window.clearTimeout(flushTimer);
     window.clearTimeout(rollTimer);
+    window.clearTimeout(specialTimer);
     announcementParts = [];
 });
 </script>
 
 <template>
     <AppShell wide :title="`Partida ${snapshot.code}`" eyebrow="Turno en curso">
+        <!-- Aviso animado del último efecto especial. -->
+        <aside
+            v-if="specialToast"
+            class="special-toast surface-panel"
+            role="status"
+            aria-live="polite"
+        >
+            <span
+                class="special-glyph"
+                :style="{ background: metaFor(specialToast.tile).color }"
+                aria-hidden="true"
+            >
+                {{ metaFor(specialToast.tile).glyph }}
+            </span>
+            <div class="min-w-0">
+                <p class="text-sm font-bold text-[var(--c-ink)]">
+                    Casilla {{ metaFor(specialToast.tile).label }}
+                </p>
+                <p class="mt-1 text-sm text-[var(--c-muted)]">
+                    {{ specialToast.message }}
+                </p>
+            </div>
+            <button
+                type="button"
+                class="btn btn-ghost ml-auto shrink-0 px-2"
+                aria-label="Cerrar aviso de casilla especial"
+                @click="specialToast = null"
+            >
+                ×
+            </button>
+        </aside>
+
+        <!-- Elección bloqueante de sorpresa o ataque. -->
+        <div
+            v-if="awaitingChoice && pendingChoice"
+            class="special-overlay"
+            role="dialog"
+            aria-modal="true"
+            :aria-labelledby="choiceTitleId"
+        >
+            <div class="surface-panel special-event w-full max-w-md p-5">
+                <div class="flex items-center gap-3">
+                    <span
+                        class="special-glyph"
+                        :style="{
+                            background: metaFor(pendingChoice.tile).color,
+                        }"
+                        aria-hidden="true"
+                    >
+                        {{ metaFor(pendingChoice.tile).glyph }}
+                    </span>
+                    <h2
+                        :id="choiceTitleId"
+                        class="text-lg font-bold text-[var(--c-ink)]"
+                    >
+                        {{ choiceTitle }}
+                    </h2>
+                </div>
+                <p class="hint mt-2">
+                    La partida queda en pausa hasta que elijas una opción.
+                </p>
+                <div class="mt-4 grid gap-2">
+                    <button
+                        v-for="option in choiceOptions"
+                        :key="option.value"
+                        type="button"
+                        data-special-choice
+                        class="btn btn-secondary w-full justify-start text-left"
+                        :disabled="busy"
+                        :aria-label="`${option.label}. ${option.hint}`"
+                        @click="doChoice(option.value)"
+                    >
+                        <span class="text-base font-bold">{{
+                            option.label
+                        }}</span>
+                        <span class="hint">{{ option.hint }}</span>
+                    </button>
+                </div>
+                <p v-if="error" class="notice notice--error mt-3" role="alert">
+                    {{ error }}
+                </p>
+            </div>
+        </div>
+
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="grid min-w-0 gap-4">
                 <section
                     class="board-frame min-w-0"
-                    :class="{ 'capture-flash': captureFlash }"
+                    :class="{
+                        'capture-flash': captureFlash,
+                        'special-flash': specialToast !== null,
+                    }"
                 >
                     <h2 class="sr-only">Tablero de la partida</h2>
                     <p :id="boardSummaryId" class="sr-only">
@@ -728,8 +987,21 @@ onBeforeUnmount(() => {
                             {{ busy ? 'Procesando…' : 'Tirar dado' }}
                         </button>
 
+                        <p v-if="awaitingChoice" class="hint">
+                            Elige una opción en la ventana de la casilla
+                            especial para continuar.
+                        </p>
                         <p
-                            v-if="
+                            v-else-if="
+                                pendingChoice !== null && !awaitingChoice
+                            "
+                            class="hint"
+                        >
+                            Esperando la elección de la casilla especial de
+                            {{ playerName(pendingChoice.playerId) }}…
+                        </p>
+                        <p
+                            v-else-if="
                                 isMyTurn &&
                                 snapshot.pendingRoll !== null &&
                                 legalMoves.length === 0
@@ -829,6 +1101,41 @@ onBeforeUnmount(() => {
                         Jugadores
                     </h2>
                     <PlayerList :players="snapshot.players" />
+
+                    <p
+                        v-if="shieldedPlayers.length > 0"
+                        class="chip mt-3"
+                        role="status"
+                    >
+                        <span aria-hidden="true">⛨</span>
+                        Escudo activo:
+                        {{
+                            shieldedPlayers
+                                .map((player) => player.nickname)
+                                .join(', ')
+                        }}
+                    </p>
+                </section>
+
+                <section
+                    v-if="(snapshot.board.specialCells?.length ?? 0) > 0"
+                    class="surface-card p-4"
+                >
+                    <h2 class="mb-2 text-sm font-bold text-[var(--c-ink)]">
+                        Casillas especiales
+                    </h2>
+                    <p class="hint">
+                        Se activan solo al caer. Este reparto es aleatorio y
+                        cambia en cada partida.
+                    </p>
+                    <ul class="mt-2 grid gap-1 text-xs text-[var(--c-muted)]">
+                        <li>★ Estrella: recompensa aleatoria.</li>
+                        <li>? Sorpresa: elegir avanzar o retroceder 3.</li>
+                        <li>⚡ Turbo: tirada adicional.</li>
+                        <li>! Trampa: retrocede lo tirado.</li>
+                        <li>⛨ Escudo: bloquea un ataque.</li>
+                        <li>⚔ Ataque: una ficha rival retrocede 3.</li>
+                    </ul>
                 </section>
 
                 <section class="surface-card p-4">

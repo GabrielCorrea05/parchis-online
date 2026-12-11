@@ -45,6 +45,22 @@ return [
         'green' => '#166f47',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Casillas especiales opcionales
+    |--------------------------------------------------------------------------
+    |
+    | Se reparten al azar en cada partida y nunca ocupan la salida ni una
+    | casilla segura. Cada brazo recibe el mismo número de casillas para que
+    | el tablero quede equilibrado.
+    |
+    */
+
+    'special_tiles' => [
+        'per_arm' => 3,
+        'types' => ['star', 'surprise', 'turbo', 'trap', 'shield', 'attack'],
+    ],
+
     'boards' => [
         4 => [
             'cells_per_arm' => 17,

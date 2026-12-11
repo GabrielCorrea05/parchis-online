@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property GameStatus $status
  * @property int|null $host_player_id
  * @property int|null $arms
+ * @property bool $special_tiles_enabled
+ * @property array<int, array<string, mixed>>|null $special_layout
  * @property array<string, mixed>|null $board_config
  * @property array<string, mixed>|null $state
  * @property int $version
@@ -28,6 +30,8 @@ class Game extends Model
         'status',
         'host_player_id',
         'arms',
+        'special_tiles_enabled',
+        'special_layout',
         'board_config',
         'state',
         'version',
@@ -46,6 +50,8 @@ class Game extends Model
             'host_player_id' => 'integer',
             'winner_player_id' => 'integer',
             'arms' => 'integer',
+            'special_tiles_enabled' => 'boolean',
+            'special_layout' => 'array',
             'version' => 'integer',
             'board_config' => 'array',
             'state' => 'array',

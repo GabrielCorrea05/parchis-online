@@ -5,6 +5,7 @@ use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Player;
+use App\Providers\AppServiceProvider;
 use App\Support\PlayerSession;
 use Database\Seeders\DemoGameSeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -85,4 +86,19 @@ it('limita la creación de salas por dirección IP', function () {
     }
 
     $this->post('/rooms', ['nickname' => 'Excedido', 'color' => 'blue'])->assertStatus(429);
+});
+
+it('detecta las migraciones pendientes sobre un esquema ya existente', function () {
+    $provider = new AppServiceProvider($this->app);
+    $check = new ReflectionMethod($provider, 'hasPendingMigrations');
+    $check->setAccessible(true);
+
+    // Con todas las migraciones aplicadas no se relanza `migrate`.
+    expect($check->invoke($provider))->toBeFalse();
+
+    // Simula una base de datos ya creada a la que le falta una migración
+    // posterior (el bug que rompía el inicio de partida en producción).
+    DB::table('migrations')->orderByDesc('id')->limit(1)->delete();
+
+    expect($check->invoke($provider))->toBeTrue();
 });

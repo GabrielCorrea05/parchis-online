@@ -34,6 +34,12 @@ final class GameBoard
             throw new GameActionRejected('La configuración del tablero no es válida.');
         }
 
+        $specialCells = $board['specialCells'] ?? null;
+
+        if ($specialCells !== null && ! is_array($specialCells)) {
+            throw new GameActionRejected('La configuración del tablero no es válida.');
+        }
+
         $shape = [
             'arms' => $board['arms'],
             'cellsPerArm' => $board['cellsPerArm'],
@@ -50,6 +56,23 @@ final class GameBoard
 
         if (isset($board['entryOffset']) && is_numeric($board['entryOffset'])) {
             $shape['entryOffset'] = (int) $board['entryOffset'];
+        }
+
+        if ($specialCells !== null) {
+            $normalised = [];
+
+            foreach ($specialCells as $tile) {
+                if (! is_array($tile) || ! isset($tile['index'], $tile['type'])) {
+                    throw new GameActionRejected('La configuración del tablero no es válida.');
+                }
+
+                $normalised[] = [
+                    'index' => (int) $tile['index'],
+                    'type' => (string) $tile['type'],
+                ];
+            }
+
+            $shape['specialCells'] = $normalised;
         }
 
         return $shape;

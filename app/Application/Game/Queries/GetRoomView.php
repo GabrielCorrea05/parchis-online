@@ -39,6 +39,14 @@ final class GetRoomView
 
         $board = $game->board_config ?? BoardFactory::forArms($previewArms, $colors);
 
+        if ($game->special_tiles_enabled) {
+            $layout = is_array($game->special_layout) ? $game->special_layout : [];
+
+            if ($layout !== []) {
+                $board = BoardFactory::withSpecialTiles($board, $layout);
+            }
+        }
+
         // El host puede empezar solo: los asientos libres se completan con bots.
         $canStart = $current !== null
             && $game->host_player_id === $current->id
@@ -58,6 +66,7 @@ final class GetRoomView
             maxPlayers: config('parchis.max_players'),
             currentPlayerId: $current?->id,
             canStart: $canStart,
+            specialTilesEnabled: (bool) $game->special_tiles_enabled,
         );
     }
 }

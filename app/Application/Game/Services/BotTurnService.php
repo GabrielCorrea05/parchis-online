@@ -57,7 +57,21 @@ final class BotTurnService
             }
 
             try {
-                if (($state['pendingRoll'] ?? null) === null) {
+                if (($state['pendingChoice'] ?? null) !== null) {
+                    $board = GameBoard::forEngine($game->board_config);
+                    $choice = $this->strategy->chooseSpecial($board, $state);
+
+                    if ($choice === null) {
+                        Log::warning('Bot sin elección válida para una casilla especial.', [
+                            'game_id' => $game->id,
+                            'player_id' => $bot->id,
+                        ]);
+
+                        break;
+                    }
+
+                    $outcome = $this->games->choose($game, $bot, $choice, null);
+                } elseif (($state['pendingRoll'] ?? null) === null) {
                     $outcome = $this->games->roll($game, $bot, null);
                 } else {
                     $board = GameBoard::forEngine($game->board_config);

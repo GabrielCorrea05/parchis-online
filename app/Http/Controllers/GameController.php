@@ -96,6 +96,32 @@ final class GameController extends Controller
         });
     }
 
+    public function choice(string $code, Request $request): JsonResponse
+    {
+        return $this->respond(function () use ($code, $request): array {
+            $game = $this->findGame($code);
+            $player = $this->games->authenticate($game, PlayerSession::tokenFor($code, $request));
+            $validated = $request->validate([
+                'choice' => 'required|string|max:32',
+                'version' => 'sometimes|integer|min:0',
+            ]);
+            $version = $validated['version'] ?? null;
+
+            $outcome = $this->games->choose(
+                $game,
+                $player,
+                (string) $validated['choice'],
+                $version === null ? null : (int) $version,
+            );
+            $this->dispatchBroadcasts($outcome['broadcasts']);
+
+            $bots = $this->bots->advance($game, $player);
+            $this->dispatchBroadcasts($bots['broadcasts']);
+
+            return $bots['snapshot'] ?? $outcome['snapshot'];
+        });
+    }
+
     public function result(string $code, Request $request): JsonResponse
     {
         return $this->respond(function () use ($code, $request): array {

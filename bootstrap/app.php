@@ -21,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // El token de jugador debe ser legible desde el navegador para Echo.
         $middleware->encryptCookies(except: [PlayerSession::COOKIE_NAME]);
 
+        // Las cuentas son opcionales, pero /perfil y /logout sí exigen sesión.
+        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectUsersTo('/');
+
         $middleware->web(append: [
             ResolvePlayerToken::class,
             HandleInertiaRequests::class,

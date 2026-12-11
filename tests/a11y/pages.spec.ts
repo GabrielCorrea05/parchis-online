@@ -3,16 +3,29 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import Welcome from '@/pages/Welcome.vue';
+import Login from '@/pages/Auth/Login.vue';
+import Register from '@/pages/Auth/Register.vue';
 import Join from '@/pages/Rooms/Join.vue';
 import Waiting from '@/pages/Rooms/Waiting.vue';
 import Board from '@/pages/Games/Board.vue';
 import Result from '@/pages/Games/Result.vue';
+import Profile from '@/pages/Profile/Show.vue';
 import ResultsIndex from '@/pages/Results/Index.vue';
 import ResultsShow from '@/pages/Results/Show.vue';
 import { useAccessibility } from '@/lib/accessibility';
 import { personaliseRoom } from '@/lib/room';
 import type { Room } from '@/types';
-import { board, colors, history, result, room, snapshot } from './fixtures';
+import {
+    board,
+    colors,
+    history,
+    profile,
+    profileHistory,
+    profileStats,
+    result,
+    room,
+    snapshot,
+} from './fixtures';
 
 const wrappers: VueWrapper[] = [];
 
@@ -71,6 +84,24 @@ describe('axe en las pantallas principales', () => {
     it('unirse a sala', async () => {
         await expectNoViolations(
             render(Join, { code: 'K7P2', colors, maxPlayers: 4 }),
+        );
+    });
+
+    it('iniciar sesión', async () => {
+        await expectNoViolations(render(Login));
+    });
+
+    it('crear cuenta', async () => {
+        await expectNoViolations(render(Register));
+    });
+
+    it('perfil', async () => {
+        await expectNoViolations(
+            render(Profile, {
+                profile,
+                stats: profileStats,
+                history: profileHistory,
+            }),
         );
     });
 

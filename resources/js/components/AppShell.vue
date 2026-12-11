@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import AccessibilitySettings from '@/components/AccessibilitySettings.vue';
 import SoundToggle from '@/components/SoundToggle.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
+import UserMenu from '@/components/UserMenu.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -79,10 +80,11 @@ const shellClass = computed(() => (props.wide ? 'max-w-7xl' : 'max-w-3xl'));
                     class="flex items-center gap-1"
                     aria-label="Controles generales"
                 >
+                    <UserMenu />
                     <Link
                         v-if="props.showHistory"
                         href="/partidas"
-                        class="btn btn-ghost hidden sm:inline-flex"
+                        class="btn btn-ghost hidden lg:inline-flex"
                     >
                         Historial
                     </Link>

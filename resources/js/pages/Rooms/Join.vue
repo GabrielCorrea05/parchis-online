@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import { useId } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
+import { computed, useId } from 'vue';
 import AppShell from '@/components/AppShell.vue';
 import ColorPicker from '@/components/ColorPicker.vue';
-import type { ColorOption } from '@/types';
+import type { Auth, ColorOption } from '@/types';
 
 const props = defineProps<{
     code: string;
@@ -11,13 +11,18 @@ const props = defineProps<{
     maxPlayers: number;
 }>();
 
+const page = usePage();
+const currentUser = computed(
+    () => (page.props.auth as Auth | undefined)?.user ?? null,
+);
+
 const nicknameId = useId();
 const nicknameErrorId = useId();
 const generalErrorId = useId();
 const hintId = useId();
 
 const form = useForm({
-    nickname: '',
+    nickname: currentUser.value?.username ?? '',
     color: props.colors[0]?.name ?? 'yellow',
     code: props.code,
 });

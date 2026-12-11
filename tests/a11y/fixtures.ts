@@ -285,3 +285,34 @@ export const history = [
         finishedAt: '2026-11-20T15:15:42.000000Z',
     },
 ];
+
+export const profile = {
+    username: 'marta',
+    email: 'marta@example.com',
+    memberSince: '2026-11-01T10:00:00.000000Z',
+};
+
+export const profileStats = {
+    gamesPlayed: 12,
+    gamesWon: 5,
+    winRate: 42,
+};
+
+export const profileHistory = [
+    {
+        code: 'K7P2',
+        won: true,
+        playerCount: 2,
+        durationSeconds: 942,
+        finishedAt: '2026-11-20T15:15:42.000000Z',
+        color: 'yellow',
+    },
+    {
+        code: 'M4Q1',
+        won: false,
+        playerCount: 4,
+        durationSeconds: 1500,
+        finishedAt: '2026-11-19T18:00:00.000000Z',
+        color: 'blue',
+    },
+];

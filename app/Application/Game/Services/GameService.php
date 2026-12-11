@@ -282,6 +282,7 @@ final class GameService
             // Los bots no se clonan: se vuelven a crear al iniciar la revancha.
             foreach ($fresh->players()->where('is_bot', false)->orderBy('seat')->get() as $oldPlayer) {
                 $newGame->players()->create([
+                    'user_id' => $oldPlayer->user_id,
                     'nickname' => $oldPlayer->nickname,
                     'color' => $oldPlayer->color,
                     'token_hash' => $oldPlayer->token_hash,

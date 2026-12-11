@@ -20,6 +20,7 @@ use App\Models\Game;
 use App\Models\Player;
 use App\Support\PlayerSession;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -52,12 +53,13 @@ final class RoomController extends Controller
 
         $code = $this->generateCode();
         $token = PlayerSession::generateToken();
+        $userId = Auth::id();
         $specialTiles = (bool) ($request->validated('specialTiles') ?? false);
         $specialLayout = $specialTiles
             ? $this->specialTiles->generate(BoardFactory::forArms($arms))
             : null;
 
-        $game = DB::transaction(function () use ($request, $code, $token, $specialTiles, $specialLayout): Game {
+        $game = DB::transaction(function () use ($request, $code, $token, $userId, $specialTiles, $specialLayout): Game {
             $game = Game::create([
                 'code' => $code,
                 'status' => GameStatus::Waiting,
@@ -66,7 +68,14 @@ final class RoomController extends Controller
                 'special_layout' => $specialLayout,
             ]);
 
-            $host = $this->addPlayer($game, $request->validated('nickname'), $request->validated('color'), $token, true);
+            $host = $this->addPlayer(
+                $game,
+                $request->validated('nickname'),
+                $request->validated('color'),
+                $token,
+                true,
+                $userId === null ? null : (int) $userId,
+            );
 
             $game->host_player_id = $host->id;
             $game->save();
@@ -107,6 +116,7 @@ final class RoomController extends Controller
     {
         $game = $this->findGame($code);
         $token = PlayerSession::generateToken();
+        $userId = Auth::id();
 
         if (! $game->isWaiting()) {
             return back()->withErrors(['code' => 'La partida ya ha empezado.']);
@@ -122,7 +132,7 @@ final class RoomController extends Controller
             return back()->withErrors(['color' => 'Con este número de jugadores esa salida no existe en el tablero.']);
         }
 
-        $player = DB::transaction(function () use ($game, $request, $token): Player {
+        $player = DB::transaction(function () use ($game, $request, $token, $userId): Player {
             $fresh = Game::whereKey($game->id)->lockForUpdate()->firstOrFail();
 
             if (! $fresh->isWaiting()) {
@@ -137,7 +147,9 @@ final class RoomController extends Controller
                 $fresh,
                 $request->validated('nickname'),
                 $request->validated('color'),
-                $token
+                $token,
+                false,
+                $userId === null ? null : (int) $userId,
             );
         });
 
@@ -256,7 +268,7 @@ final class RoomController extends Controller
         return Game::where('code', strtoupper($code))->firstOrFail();
     }
 
-    private function addPlayer(Game $game, string $nickname, string $color, string $token, bool $isHost = false): Player
+    private function addPlayer(Game $game, string $nickname, string $color, string $token, bool $isHost = false, ?int $userId = null): Player
     {
         if ($game->players()->where('color', $color)->exists()) {
             throw ValidationException::withMessages(['color' => 'Ese color ya está ocupado en la sala.']);
@@ -265,6 +277,7 @@ final class RoomController extends Controller
         $maxSeat = $game->players()->max('seat');
 
         return $game->players()->create([
+            'user_id' => $userId,
             'nickname' => $nickname,
             'color' => $color,
             'token_hash' => hash('sha256', $token),

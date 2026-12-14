@@ -317,6 +317,92 @@
         border-radius: var(--radius-md);
         background: var(--c-surface);
         padding: var(--sp-3);
+        transition:
+            border-color var(--dur-base) ease,
+            background-color var(--dur-base) ease,
+            box-shadow var(--dur-base) ease,
+            transform var(--dur-base) ease;
+    }
+
+    /* Jugador con el turno activo: borde y halo suaves, sin mover el layout. */
+    .player-row--active {
+        border-color: var(--c-accent);
+        background: var(--c-accent-soft);
+        animation: turn-glow 2.4s ease-in-out infinite;
+    }
+
+    .player-row--active.player-row--you {
+        border-width: 2px;
+        box-shadow:
+            0 0 0 3px var(--c-accent-soft),
+            0 0 24px color-mix(in srgb, var(--c-accent) 38%, transparent);
+    }
+
+    .player-turn-tag {
+        display: inline-flex;
+        align-items: center;
+        margin-left: var(--sp-2);
+        border-radius: var(--radius-pill);
+        background: var(--c-accent);
+        padding: 0.05rem 0.45rem;
+        color: var(--c-on-accent);
+        font-size: 0.625rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        vertical-align: middle;
+    }
+
+    .player-turn-tag--you {
+        background: var(--c-accent);
+        box-shadow: 0 0 10px
+            color-mix(in srgb, var(--c-accent) 55%, transparent);
+    }
+
+    .player-thinking {
+        display: inline-flex;
+        align-items: baseline;
+        font-weight: 700;
+        color: var(--c-accent);
+    }
+
+    .thinking-dots {
+        display: inline-flex;
+        gap: 1px;
+        margin-left: 2px;
+    }
+
+    .thinking-dots span {
+        animation: thinking-dot 1s ease-in-out infinite;
+    }
+
+    .thinking-dots span:nth-child(2) {
+        animation-delay: 0.15s;
+    }
+
+    .thinking-dots span:nth-child(3) {
+        animation-delay: 0.3s;
+    }
+
+    .dice-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.15rem;
+        border: 1px solid var(--c-line);
+        border-radius: var(--radius-pill);
+        background: var(--c-surface-2);
+        padding: 0.05rem 0.4rem;
+        color: var(--c-ink);
+        font-size: 0.6875rem;
+        font-weight: 800;
+        line-height: 1.4;
+        animation: dice-chip-pop 280ms ease-out;
+    }
+
+    .dice-chip--latest {
+        border-color: var(--c-accent);
+        background: var(--c-accent-soft);
+        color: var(--c-accent);
     }
 
     .color-option {
@@ -370,22 +456,104 @@
     }
 
     .board-frame {
-        width: 100%;
+        /* El fondo marrón abraza al tablero: mismo margen en los 4 lados.
+           Se limita por altura de viewport para que nunca desborde ni quede
+           diminuto, y se centra en su columna. */
+        width: min(100%, max(20rem, 78vh));
+        width: min(100%, max(20rem, 78dvh));
         max-width: 100%;
+        margin-inline: auto;
         overflow: hidden;
         border: 1px solid var(--c-line);
         border-radius: var(--radius-lg);
         background: var(--board-bg);
-        padding: var(--sp-2);
+        padding: clamp(0.25rem, 0.9vmin, 0.75rem);
     }
 
     .board-svg {
         display: block;
         width: 100%;
-        max-width: min(100%, 78vh);
+        max-width: 100%;
         height: auto;
         margin-inline: auto;
         aspect-ratio: 1 / 1;
+    }
+
+    .turn-indicator {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-3);
+        border: 1px solid var(--c-line);
+        border-radius: var(--radius-md);
+        background: var(--c-surface);
+        padding: var(--sp-3) var(--sp-4);
+    }
+
+    .turn-indicator--you {
+        border-color: var(--c-accent);
+        background: var(--c-accent-soft);
+        animation: turn-glow 2.2s ease-in-out infinite;
+    }
+
+    .turn-indicator--bot {
+        border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line));
+    }
+
+    .turn-indicator--finished {
+        background: var(--c-surface-2);
+    }
+
+    .turn-indicator-title {
+        color: var(--c-ink);
+        font-family: var(--display-font);
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .turn-indicator--you .turn-indicator-title {
+        color: var(--c-accent);
+        font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+        letter-spacing: 0.03em;
+    }
+
+    .turn-indicator-detail {
+        margin-top: var(--sp-1);
+        color: var(--c-muted);
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+
+    .turn-indicator-live {
+        flex-shrink: 0;
+        border-radius: var(--radius-pill);
+        background: var(--c-accent);
+        padding: 0.2rem 0.65rem;
+        color: var(--c-on-accent);
+        font-size: 0.6875rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .turn-banner-title {
+        color: var(--c-ink);
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
+    .turn-banner--you .turn-banner-title {
+        color: var(--c-accent);
+    }
+
+    .dice-last-roll {
+        border-radius: var(--radius-md);
+        background: var(--c-surface-2);
+        padding: var(--sp-2) var(--sp-3);
+        color: var(--c-ink);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        text-align: center;
     }
 
     .game-piece {
@@ -842,6 +1010,43 @@
     }
     75% {
         transform: rotate(-6deg) scale(1.04);
+    }
+}
+
+@keyframes turn-glow {
+    0%,
+    100% {
+        box-shadow:
+            0 0 0 2px var(--c-accent-soft),
+            0 0 10px color-mix(in srgb, var(--c-accent) 22%, transparent);
+    }
+    50% {
+        box-shadow:
+            0 0 0 4px var(--c-accent-soft),
+            0 0 22px color-mix(in srgb, var(--c-accent) 42%, transparent);
+    }
+}
+
+@keyframes thinking-dot {
+    0%,
+    100% {
+        opacity: 0.25;
+        transform: translateY(0);
+    }
+    50% {
+        opacity: 1;
+        transform: translateY(-2px);
+    }
+}
+
+@keyframes dice-chip-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
     }
 }
 

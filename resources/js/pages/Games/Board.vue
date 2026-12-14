@@ -15,6 +15,7 @@ import Dice from '@/components/Dice.vue';
 import ParchisBoard from '@/components/ParchisBoard.vue';
 import PlayerBadge from '@/components/PlayerBadge.vue';
 import PlayerList from '@/components/PlayerList.vue';
+import TurnIndicator from '@/components/TurnIndicator.vue';
 import {
     GameApiError,
     chooseSpecial,
@@ -31,6 +32,7 @@ import {
 import { playerLabel } from '@/lib/playerStyle';
 import { useSound } from '@/lib/sound';
 import type {
+    DiceHistoryEntry,
     GameEventPayload,
     GameEventSnapshot,
     GamePiece,
@@ -140,8 +142,30 @@ const canMove = computed(
 );
 const connected = computed(() => connection.value === 'connected');
 const lastRollEntry = computed(() => snapshot.value.state.dice.history.at(-1));
+const lastRolls = computed<Record<number, DiceHistoryEntry>>(() => {
+    const map: Record<number, DiceHistoryEntry> = {};
+
+    for (const entry of snapshot.value.state.dice.history) {
+        map[entry.playerId] = entry;
+    }
+
+    return map;
+});
+const latestRollPlayerId = computed(
+    () => lastRollEntry.value?.playerId ?? null,
+);
 const lastRollerName = computed(() =>
     lastRollEntry.value ? playerName(lastRollEntry.value.playerId) : '',
+);
+const lastRollText = computed(() =>
+    lastRollEntry.value
+        ? `${playerName(lastRollEntry.value.playerId)} ha sacado un ${lastRollEntry.value.value}`
+        : 'Todavía no ha tirado nadie.',
+);
+const botThinking = computed(
+    () =>
+        snapshot.value.status === 'in_progress' &&
+        currentPlayer.value?.isBot === true,
 );
 const diceValue = computed(() => {
     if (rolling.value) {
@@ -400,12 +424,8 @@ function applyIncoming(incoming: GameEventSnapshot, reason = ''): void {
             `${playerName(lastRoll.playerId)} ha sacado un ${lastRoll.value}`,
         );
     }
-    if (next.currentPlayerId !== previous.currentPlayerId) {
-        queueAnnouncement(
-            next.version,
-            `Turno de ${playerName(next.currentPlayerId)}`,
-        );
-    }
+    // El indicador de turno es una región viva propia; no duplicamos el
+    // anuncio para lectores de pantalla.
     queueReason(next.version, reason);
 
     for (const player of next.players) {
@@ -817,6 +837,13 @@ onBeforeUnmount(() => {
 
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="grid min-w-0 gap-4">
+                <TurnIndicator
+                    :player="currentPlayer"
+                    :is-you="isMyTurn"
+                    :thinking="botThinking"
+                    :finished="snapshot.status === 'finished'"
+                />
+
                 <section
                     class="board-frame min-w-0"
                     :class="{
@@ -936,6 +963,10 @@ onBeforeUnmount(() => {
                         </span>
                     </div>
 
+                    <p class="dice-last-roll mt-3">
+                        {{ lastRollText }}
+                    </p>
+
                     <div
                         class="turn-banner mt-4"
                         :class="{ 'turn-banner--you': isMyTurn }"
@@ -944,6 +975,15 @@ onBeforeUnmount(() => {
                             class="text-xs font-semibold tracking-wider text-[var(--c-muted)] uppercase"
                         >
                             Turno
+                        </p>
+                        <p v-if="isMyTurn" class="turn-banner-title mt-1">
+                            ¡Es tu turno!
+                        </p>
+                        <p
+                            v-else-if="currentPlayer"
+                            class="turn-banner-title mt-1"
+                        >
+                            Turno de {{ currentPlayer.nickname }}
                         </p>
                         <div
                             v-if="currentPlayer"
@@ -956,7 +996,21 @@ onBeforeUnmount(() => {
                             />
                             <span class="text-sm font-bold text-[var(--c-ink)]">
                                 {{ currentPlayer.nickname }}
-                                <span v-if="currentPlayer.isBot">· bot</span>
+                                <span v-if="currentPlayer.isBot">
+                                    · bot
+                                    <span
+                                        v-if="botThinking"
+                                        class="player-thinking"
+                                    >
+                                        pensando<span
+                                            class="thinking-dots"
+                                            aria-hidden="true"
+                                        >
+                                            <span>.</span><span>.</span
+                                            ><span>.</span></span
+                                        >
+                                    </span>
+                                </span>
                                 <span v-else-if="isMyTurn">· tú</span>
                             </span>
                         </div>
@@ -1100,7 +1154,16 @@ onBeforeUnmount(() => {
                     <h2 class="mb-3 text-sm font-bold text-[var(--c-ink)]">
                         Jugadores
                     </h2>
-                    <PlayerList :players="snapshot.players" />
+                    <PlayerList
+                        :players="snapshot.players"
+                        :current-player-id="snapshot.currentPlayerId"
+                        :you-player-id="youId"
+                        :thinking-player-id="
+                            botThinking ? snapshot.currentPlayerId : null
+                        "
+                        :last-rolls="lastRolls"
+                        :latest-roll-player-id="latestRollPlayerId"
+                    />
 
                     <p
                         v-if="shieldedPlayers.length > 0"

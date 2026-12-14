@@ -230,10 +230,56 @@ describe('comprobaciones específicas de accesibilidad', () => {
 
     it('el dado y el indicador de conexión tienen nombre accesible', () => {
         const wrapper = render(Board, { snapshot });
-        const label = wrapper.find('[role="img"]').attributes('aria-label');
+        const label = wrapper
+            .find('[role="img"][aria-label^="Dado:"]')
+            .attributes('aria-label');
         expect(label).toContain('Dado: 5');
         expect(label).toContain('tirado por Marta');
         expect(wrapper.find('[role="status"]').exists()).toBe(true);
+    });
+
+    it('resalta el turno propio y muestra la tirada de cada jugador', () => {
+        const wrapper = render(Board, { snapshot });
+
+        expect(wrapper.text()).toContain('¡ES TU TURNO!');
+        expect(wrapper.find('.player-row--active').exists()).toBe(true);
+        expect(wrapper.find('.dice-chip').text()).toContain('5');
+        expect(wrapper.text()).toContain('Marta ha sacado un 5');
+    });
+
+    it('muestra «Turno de…» y el pensamiento de un bot', () => {
+        const botPlayers = (snapshot.players as Record<string, unknown>[]).map(
+            (player) => (player.id === 2 ? { ...player, isBot: true } : player),
+        );
+
+        const botSnapshot = {
+            ...snapshot,
+            players: botPlayers,
+            youPlayerId: 1,
+            currentPlayerId: 2,
+            pendingRoll: null,
+            legalMoves: [],
+            state: {
+                ...(snapshot.state as Record<string, unknown>),
+                currentPlayerId: 2,
+                pendingRoll: null,
+                legalMoves: [],
+                dice: {
+                    last: 3,
+                    history: [
+                        { playerId: 1, value: 5, turn: 1 },
+                        { playerId: 2, value: 3, turn: 2 },
+                    ],
+                },
+            },
+        };
+
+        const wrapper = render(Board, { snapshot: botSnapshot });
+
+        expect(wrapper.text()).toContain('Turno de Lucas');
+        expect(wrapper.text()).not.toContain('¡ES TU TURNO!');
+        expect(wrapper.text()).toContain('pensando');
+        expect(wrapper.text()).toContain('Lucas ha sacado un 3');
     });
 
     it('el botón de tirar solo aparece en el turno propio', () => {

@@ -10,7 +10,6 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "aws/aws-sdk-php": "^3.406",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.0",
@@ -19,6 +18,7 @@
         "pusher/pusher-php-server": "^7.3"
     },
     "require-dev": {
+        "aws/aws-sdk-php": "^3.406",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/pail": "^1.2.5",

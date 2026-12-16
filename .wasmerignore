@@ -18,8 +18,3 @@ storage/framework/views/*.php
 storage/logs/*
 !storage/logs/.gitignore
 bootstrap/cache/*.php
-# aws-sdk-php (61 MB) solo se usa con colas/S3 de Wasmer, no con la
-# configuración actual (QUEUE_CONNECTION=sync, disco local). Excluirlo
-# mantiene el paquete dentro del tiempo de subida del CLI. Quitar esta
-# línea si se activa la cola gestionada o el disco S3.
-vendor/aws/

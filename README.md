@@ -258,13 +258,13 @@ configuración.
 
 ### 7.3 Recursos a añadir en el panel
 
-| Recurso       | Acción en Cloud                                      | Observación                                                                  |
-| ------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Base de datos | **Add resource → Database** (MySQL o PostgreSQL)     | Cloud inyecta `DB_*`/`DB_URL`                                                |
-| WebSockets    | **Resources → WebSockets → + New WebSocket cluster** | Elegir concurrent connections; adjuntar la app y redesplegar                 |
-| Cola          | **Add compute → Managed queue**                      | Cloud pone `QUEUE_CONNECTION=cloud`; requiere `aws/aws-sdk-php`, ya incluido |
-| Scheduler     | Activar **Scheduler** en el App cluster              | Ejecuta `schedule:run`; limpieza horaria configurada en `routes/console.php` |
-| Dominio/TLS   | Añadir dominio y SSL                                 | `APP_URL` debe ser `https://…` exacto                                        |
+| Recurso       | Acción en Cloud                                      | Observación                                                                                                              |
+| ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Base de datos | **Add resource → Database** (MySQL o PostgreSQL)     | Cloud inyecta `DB_*`/`DB_URL`                                                                                            |
+| WebSockets    | **Resources → WebSockets → + New WebSocket cluster** | Elegir concurrent connections; adjuntar la app y redesplegar                                                             |
+| Cola          | **Add compute → Managed queue**                      | Cloud pone `QUEUE_CONNECTION=cloud`; requiere `aws/aws-sdk-php` (está en `require-dev`: pásalo a `require` al activarla) |
+| Scheduler     | Activar **Scheduler** en el App cluster              | Ejecuta `schedule:run`; limpieza horaria configurada en `routes/console.php`                                             |
+| Dominio/TLS   | Añadir dominio y SSL                                 | `APP_URL` debe ser `https://…` exacto                                                                                    |
 
 La cola gestionada es la opción por defecto. En esta aplicación los broadcast
 se envían con `afterCommit`, por lo que una caída temporal de Reverb no rompe la

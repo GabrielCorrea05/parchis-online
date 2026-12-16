@@ -177,6 +177,9 @@ solo renderiza. La configuración de Echo está centralizada en
 `resources/js/lib/echo.ts`; admite Reverb (por defecto) y Pusher según
 `VITE_BROADCAST_CONNECTION`.
 
+El registro de los prompts relevantes y los hitos de desarrollo está en
+[`docs/prompts.md`](docs/prompts.md).
+
 ---
 
 ## 6. API REST

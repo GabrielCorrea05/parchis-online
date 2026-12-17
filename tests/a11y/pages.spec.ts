@@ -238,11 +238,14 @@ describe('comprobaciones específicas de accesibilidad', () => {
         expect(wrapper.find('[role="status"]').exists()).toBe(true);
     });
 
-    it('resalta el turno propio y muestra la tirada de cada jugador', () => {
+    it('resalta el turno propio sin mensaje grande y muestra la tirada de cada jugador', () => {
         const wrapper = render(Board, { snapshot });
 
-        expect(wrapper.text()).toContain('¡ES TU TURNO!');
+        expect(wrapper.text()).not.toContain('¡ES TU TURNO!');
         expect(wrapper.find('.player-row--active').exists()).toBe(true);
+        expect(
+            wrapper.find('.player-row--active.player-row--you').exists(),
+        ).toBe(true);
         expect(wrapper.find('.dice-chip').text()).toContain('5');
         expect(wrapper.text()).toContain('Marta ha sacado un 5');
     });

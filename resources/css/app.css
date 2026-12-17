@@ -458,10 +458,12 @@
     .board-frame {
         /* El fondo marrón abraza al tablero: mismo margen en los 4 lados.
            Se limita por altura de viewport para que nunca desborde ni quede
-           diminuto, y se centra en su columna. */
+           diminuto, se centra en su columna y no se estira en vertical:
+           así termina justo después del SVG, sin hueco marrón inferior. */
         width: min(100%, max(20rem, 78vh));
         width: min(100%, max(20rem, 78dvh));
         max-width: 100%;
+        align-self: start;
         margin-inline: auto;
         overflow: hidden;
         border: 1px solid var(--c-line);
@@ -477,63 +479,6 @@
         height: auto;
         margin-inline: auto;
         aspect-ratio: 1 / 1;
-    }
-
-    .turn-indicator {
-        display: flex;
-        align-items: center;
-        gap: var(--sp-3);
-        border: 1px solid var(--c-line);
-        border-radius: var(--radius-md);
-        background: var(--c-surface);
-        padding: var(--sp-3) var(--sp-4);
-    }
-
-    .turn-indicator--you {
-        border-color: var(--c-accent);
-        background: var(--c-accent-soft);
-        animation: turn-glow 2.2s ease-in-out infinite;
-    }
-
-    .turn-indicator--bot {
-        border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line));
-    }
-
-    .turn-indicator--finished {
-        background: var(--c-surface-2);
-    }
-
-    .turn-indicator-title {
-        color: var(--c-ink);
-        font-family: var(--display-font);
-        font-size: 1rem;
-        font-weight: 800;
-        line-height: 1.2;
-    }
-
-    .turn-indicator--you .turn-indicator-title {
-        color: var(--c-accent);
-        font-size: clamp(1.15rem, 2.4vw, 1.45rem);
-        letter-spacing: 0.03em;
-    }
-
-    .turn-indicator-detail {
-        margin-top: var(--sp-1);
-        color: var(--c-muted);
-        font-size: 0.8125rem;
-        line-height: 1.4;
-    }
-
-    .turn-indicator-live {
-        flex-shrink: 0;
-        border-radius: var(--radius-pill);
-        background: var(--c-accent);
-        padding: 0.2rem 0.65rem;
-        color: var(--c-on-accent);
-        font-size: 0.6875rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
     }
 
     .turn-banner-title {

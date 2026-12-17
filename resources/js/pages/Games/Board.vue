@@ -15,7 +15,6 @@ import Dice from '@/components/Dice.vue';
 import ParchisBoard from '@/components/ParchisBoard.vue';
 import PlayerBadge from '@/components/PlayerBadge.vue';
 import PlayerList from '@/components/PlayerList.vue';
-import TurnIndicator from '@/components/TurnIndicator.vue';
 import {
     GameApiError,
     chooseSpecial,
@@ -424,8 +423,8 @@ function applyIncoming(incoming: GameEventSnapshot, reason = ''): void {
             `${playerName(lastRoll.playerId)} ha sacado un ${lastRoll.value}`,
         );
     }
-    // El indicador de turno es una región viva propia; no duplicamos el
-    // anuncio para lectores de pantalla.
+    // El panel de turno del lateral es la región viva propia; no duplicamos
+    // el anuncio para lectores de pantalla.
     queueReason(next.version, reason);
 
     for (const player of next.players) {
@@ -836,16 +835,9 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div class="grid min-w-0 gap-4">
-                <TurnIndicator
-                    :player="currentPlayer"
-                    :is-you="isMyTurn"
-                    :thinking="botThinking"
-                    :finished="snapshot.status === 'finished'"
-                />
-
+            <div class="grid min-w-0 content-start gap-4">
                 <section
-                    class="board-frame min-w-0"
+                    class="board-frame min-w-0 self-start"
                     :class="{
                         'capture-flash': captureFlash,
                         'special-flash': specialToast !== null,
@@ -970,6 +962,9 @@ onBeforeUnmount(() => {
                     <div
                         class="turn-banner mt-4"
                         :class="{ 'turn-banner--you': isMyTurn }"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
                     >
                         <p
                             class="text-xs font-semibold tracking-wider text-[var(--c-muted)] uppercase"
